@@ -14,13 +14,13 @@
 - [x] 홈 화면 (날씨 한 줄, 위치 폴백 배너, 추천 3개(/api/recommend), 직접 검색하기 버튼, 날씨 실패 시 폴백)
 
 ## 2. 행사 찾기 (/events)와 지도 (/map)
-- [ ] 검색창 (키워드) + 최근 검색어 (localStorage 최대 5개, 개별 삭제)
-- [ ] 필터 바텀시트 (가격 무료만 기본 ON/요금 미확인 토글, 날짜, 관람 연령, 자치구, 분야) 및 적용 필터 칩
-- [ ] 행사 목록 (정렬: 거리순/인기순/별점순, 무한 스크롤 IntersectionObserver, 쿼리스트링 연동, 0건 시 제안)
-- [ ] 목록 ↔ 지도 뷰 전환 토글
-- [ ] Leaflet + OpenStreetMap dynamic import (SSR 방지, divIcon, 내 위치/행사 마커, 미니 카드)
-- [ ] 교체 가능한 EventMap 인터페이스 (components/map/EventMap.tsx)
-- [ ] /map 전체화면 지도 탭
+- [x] 검색창 (키워드) + 최근 검색어 (localStorage 최대 5개, 개별 삭제)
+- [x] 필터 바텀시트 (가격 무료만 기본 ON/요금 미확인 토글, 날짜, 관람 연령, 자치구, 분야) 및 적용 필터 칩
+- [x] 행사 목록 (정렬: 거리순/인기순/별점순, 무한 스크롤 IntersectionObserver, 쿼리스트링 연동, 0건 시 제안)
+- [x] 목록 ↔ 지도 뷰 전환 토글
+- [x] Leaflet + OpenStreetMap dynamic import (SSR 방지, divIcon, 내 위치/행사 마커, 미니 카드)
+- [x] 교체 가능한 EventMap 인터페이스 (components/map/EventMap.tsx)
+- [x] /map 전체화면 지도 탭
 
 ## 3. 행사 상세 (/events/[id])
 - [ ] 서버 컴포넌트 상세 조회 (lib/events getEventById, generateMetadata OG 태그, notFound)
