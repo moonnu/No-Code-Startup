@@ -8,6 +8,8 @@ import {
 import { Event, EventListResponse, EventQueryParams, EventSortType } from './types';
 import { getKSTDateTime } from './utils/date';
 import { calculateHaversineDistance, SEOUL_CITY_HALL } from './utils/geo';
+import { isSupabaseConfigured } from './supabase/client';
+import { createServerSupabaseClient } from './supabase/server';
 
 // 인메모리 캐시 설정 (행사 데이터 TTL: 6시간)
 const EVENTS_CACHE_TTL = 6 * 60 * 60 * 1000;
@@ -87,8 +89,8 @@ export async function fetchAllEvents(forceRefresh = false): Promise<Event[]> {
   const results = await Promise.allSettled([
     fetchSeoulCultureEvents(1, 500),
     fetchSeoulReservationEvents(1, 500),
-    fetchKcisaEvents(1, 100),
-    fetchKopisEvents(30),
+    fetchKcisaEvents(1, 200),
+    fetchKopisEvents(50),
   ]);
 
   const rawEvents: Event[] = [];
@@ -98,7 +100,10 @@ export async function fetchAllEvents(forceRefresh = false): Promise<Event[]> {
     if (res.status === 'fulfilled') {
       rawEvents.push(...res.value);
     } else {
-      console.warn(`[Event Fetch] ${sourceNames[index]} failed:`, res.reason);
+      // API 키 마스킹 후 에러 로깅
+      const rawReason = String(res.reason?.message || res.reason || '');
+      const maskedReason = rawReason.replace(/([?&]service(?:Key)?=)[^&]+/gi, '$1***MASKED***');
+      console.warn(`[Event Fetch] ${sourceNames[index]} failed:`, maskedReason);
     }
   });
 
@@ -227,6 +232,7 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
   };
 
   const today = getKSTDateTime().dateString;
+  const supabaseAvailable = isSupabaseConfigured();
 
   if (sort === 'distance') {
     list = [...list].sort((a, b) => {
@@ -235,22 +241,73 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
       return distA - distB;
     });
   } else if (sort === 'popular') {
-    // TODO(phase5): Supabase favorites/views 데이터 기반 인기순 정렬로 교체
-    list = [...list].sort((a, b) => {
-      // 1) 시작일이 오늘과 가까운 순
-      const diffA = Math.abs(new Date(a.startDate).getTime() - new Date(today).getTime());
-      const diffB = Math.abs(new Date(b.startDate).getTime() - new Date(today).getTime());
-      if (diffA !== diffB) {
-        return diffA - diffB;
+    if (supabaseAvailable) {
+      try {
+        const supabase = await createServerSupabaseClient();
+        if (supabase) {
+          const { data: favCounts } = await supabase
+            .from('favorites')
+            .select('event_id');
+          if (favCounts && favCounts.length > 0) {
+            const countMap = new Map<string, number>();
+            favCounts.forEach((f: { event_id: string }) => {
+              countMap.set(f.event_id, (countMap.get(f.event_id) || 0) + 1);
+            });
+            list = [...list].sort((a, b) => {
+              const cA = countMap.get(a.id) || 0;
+              const cB = countMap.get(b.id) || 0;
+              if (cA !== cB) return cB - cA;
+              return a.startDate.localeCompare(b.startDate);
+            });
+          }
+        }
+      } catch {
+        // fallback to default popular sort
       }
-      // 2) 출처 우선순위
-      const prioA = sourcePriority[a.source] || 0;
-      const prioB = sourcePriority[b.source] || 0;
-      return prioB - prioA;
-    });
+    }
+
+    if (!supabaseAvailable) {
+      list = [...list].sort((a, b) => {
+        // 1) 시작일이 오늘과 가까운 순
+        const diffA = Math.abs(new Date(a.startDate).getTime() - new Date(today).getTime());
+        const diffB = Math.abs(new Date(b.startDate).getTime() - new Date(today).getTime());
+        if (diffA !== diffB) {
+          return diffA - diffB;
+        }
+        // 2) 출처 우선순위
+        const prioA = sourcePriority[a.source] || 0;
+        const prioB = sourcePriority[b.source] || 0;
+        return prioB - prioA;
+      });
+    }
   } else if (sort === 'rating') {
-    // TODO(phase5): Supabase reviews 평점순 정렬로 교체 (현재는 시작일 기준)
-    list = [...list].sort((a, b) => a.startDate.localeCompare(b.startDate));
+    if (supabaseAvailable) {
+      try {
+        const supabase = await createServerSupabaseClient();
+        if (supabase) {
+          const { data: revData } = await supabase
+            .from('reviews')
+            .select('event_id, rating');
+          if (revData && revData.length > 0) {
+            const sumMap = new Map<string, { sum: number; count: number }>();
+            revData.forEach((r: { event_id: string; rating: number }) => {
+              const curr = sumMap.get(r.event_id) || { sum: 0, count: 0 };
+              sumMap.set(r.event_id, { sum: curr.sum + r.rating, count: curr.count + 1 });
+            });
+            list = [...list].sort((a, b) => {
+              const statA = sumMap.get(a.id);
+              const statB = sumMap.get(b.id);
+              const avgA = statA ? statA.sum / statA.count : 0;
+              const avgB = statB ? statB.sum / statB.count : 0;
+              if (avgA !== avgB) return avgB - avgA;
+              return a.startDate.localeCompare(b.startDate);
+            });
+          }
+        }
+      } catch {
+        // fallback
+      }
+    }
   }
 
   // 8. 페이지네이션
@@ -267,8 +324,7 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
     page: safePage,
     limit: safeLimit,
     totalPages,
-    // TODO(phase5): Phase 5에서 리뷰/별점 데이터 연결 시 true로 활성화
-    ratingAvailable: false,
+    ratingAvailable: supabaseAvailable,
   };
 }
 

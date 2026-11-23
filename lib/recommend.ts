@@ -107,6 +107,7 @@ export function calculateEventRecommendScore(
       reasonParts.push('맑은 날씨에 가기 좋은 야외');
     } else {
       score += 10;
+      reasonParts.push('맑은 날 가볍게 다녀오기 좋은');
     }
   }
 

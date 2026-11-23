@@ -53,6 +53,14 @@ export function normalizeKtoItem(
     distance = calculateHaversineDistance(baseLat, baseLng, lat, lng);
   }
 
+  let rawImage = item.firstimage || item.firstimage2 || undefined;
+  if (rawImage) {
+    // tong.visitkorea.or.kr 및 일반 http 주소를 https로 정규화
+    if (rawImage.startsWith('http://')) {
+      rawImage = `https://${rawImage.slice(7)}`;
+    }
+  }
+
   return {
     id: `kto_${item.contentid}`,
     title,
@@ -60,7 +68,7 @@ export function normalizeKtoItem(
     address: stripHtml(item.addr1) || '서울시',
     lat,
     lng,
-    imageUrl: item.firstimage || item.firstimage2 || undefined,
+    imageUrl: rawImage,
     tel: stripHtml(item.tel) || undefined,
     distance,
   };

@@ -96,3 +96,26 @@ test('종료 행사 판별: normalizeDateString 및 isPastEvent 검증', () => {
   assert.equal(isPastEvent('2026-11-23', today), false); // 오늘은 진행 중
   assert.equal(isPastEvent('2026-11-24', today), false);
 });
+
+test('데이터 품질: tourApi 이미지 URL 및 http 이미지가 https로 정규화된다', async () => {
+  const { normalizeKtoItem } = await import('../lib/sources/tourApi');
+  const { normalizeImageUrl } = await import('../lib/utils/image');
+
+  const rawItem = {
+    contentid: '12345',
+    title: '서울 맛집',
+    addr1: '서울시 종로구',
+    mapx: '126.98',
+    mapy: '37.57',
+    firstimage: 'http://tong.visitkorea.or.kr/cms/resource/12/345.jpg',
+  };
+
+  const item = normalizeKtoItem(rawItem);
+  assert.equal(item?.imageUrl?.startsWith('https://'), true);
+  assert.equal(item?.imageUrl, 'https://tong.visitkorea.or.kr/cms/resource/12/345.jpg');
+
+  assert.equal(
+    normalizeImageUrl('http://openapi.seoul.go.kr/img.jpg'),
+    'https://openapi.seoul.go.kr/img.jpg'
+  );
+});

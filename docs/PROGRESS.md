@@ -30,24 +30,24 @@
 - [x] 하단 고정 액션 바 (찜하기 토글, 링크 복사 공유하기, 신청하기 링크, 후기 쓰기 바텀시트) + requireAuth 연동
 
 ## 4. 로그인·회원가입 (Supabase Auth)
-- [ ] 패키지 설치 (@supabase/supabase-js, @supabase/ssr) 및 lib/supabase 클라이언트/서버 유틸
-- [ ] Supabase 미설정 시에도 조회/검색/추천 정상 동작 + 액션 시 안내 토스트
-- [ ] requireAuth (sessionStorage에 {returnTo, action, eventId} 저장 후 소셜 로그인 바텀시트 열기)
-- [ ] 소셜 로그인 (/auth/callback 세션 교환, 신규 profiles 생성 -> /onboarding 또는 returnTo)
-- [ ] /onboarding (닉네임 확인 + .ac.kr 대학생 인증 pending 처리 + 이전 액션 자동 실행 복귀)
-- [ ] useAuth 전역 인증 훅
+- [x] 패키지 설치 (@supabase/supabase-js, @supabase/ssr) 및 lib/supabase 클라이언트/서버 유틸
+- [x] Supabase 미설정 시에도 조회/검색/추천 정상 동작 + 액션 시 안내 토스트
+- [x] requireAuth (sessionStorage에 {returnTo, action, eventId} 저장 후 소셜 로그인 바텀시트 열기)
+- [x] 소셜 로그인 (/auth/callback 세션 교환, 신규 profiles 생성 -> /onboarding 또는 returnTo)
+- [x] /onboarding (닉네임 확인 + .ac.kr 대학생 인증 pending 처리 + 이전 액션 자동 실행 복귀)
+- [x] useAuth 전역 인증 훅
 
 ## 5. 데이터·내 활동
-- [ ] supabase/migrations 수정 (favorites, reviews에 event_snapshot jsonb 컬럼 추가, RLS 정책)
-- [ ] 찜 및 후기 CRUD API 라우트 및 집계 (평균 별점, 후기 수)
-- [ ] /events 인기순/별점순 Supabase 연동 (미연동 시 fallback)
-- [ ] /me 화면 (비로그인 유도, 찜한 행사 목록, 내 후기/별점 관리, 알림 '준비 중', 로그아웃, 프로필/대학생 인증 상태)
+- [x] supabase/migrations 수정 (favorites, reviews에 event_snapshot jsonb 컬럼 추가, RLS 정책)
+- [x] 찜 및 후기 CRUD API 라우트 및 집계 (평균 별점, 후기 수)
+- [x] /events 인기순/별점순 Supabase 연동 (미연동 시 fallback)
+- [x] /me 화면 (비로그인 유도, 찜한 행사 목록, 내 후기/별점 관리, 알림 '준비 중', 로그아웃, 프로필/대학생 인증 상태)
 
 ## 6. 데이터 품질 수정 (기존 서버 코드 개선)
-- [ ] lib/recommend.ts 추천 이유 문구 개선 (야외 행사만 '야외', 전시/공연/교육은 중립 문구) + 단위 테스트
-- [ ] lib/events.ts kcisa, kopis 소스 0건 원인 분석 및 수정 (오류 로깅, 필터링 점검, api-notes.md 갱신)
-- [ ] lib/sources/tourApi.ts: tong.visitkorea.or.kr 이미지 https 정규화
-- [ ] 단위 테스트 전체(10개 + 신규) 통과 확인
+- [x] lib/recommend.ts 추천 이유 문구 개선 (야외 행사만 '야외', 전시/공연/교육은 중립 문구) + 단위 테스트
+- [x] lib/events.ts kcisa, kopis 소스 0건 원인 분석 및 수정 (오류 로깅, 필터링 점검, api-notes.md 갱신)
+- [x] lib/sources/tourApi.ts: tong.visitkorea.or.kr 이미지 https 정규화
+- [x] 단위 테스트 전체(10개 + 신규) 통과 확인
 
 ## 7. 문서·환경
 - [ ] .env.example 정리 (NEXT_PUBLIC_SUPABASE_* 추가, 불필요한 키 검토)

@@ -10,7 +10,7 @@
       "resultMsg": "정상입니다."
     },
     "body": {
-      "totalCount": 712,
+      "totalCount": 735,
       "PageNo": 1,
       "numOfrows": 10,
       "items": {
@@ -128,20 +128,6 @@
             "gpsY": 35.237854
           },
           {
-            "serviceName": "공연",
-            "seq": 371541,
-            "title": "대학기록관 기획전시 &lt;1996, 무용원 한 발&gt;",
-            "startDate": 20260303,
-            "endDate": 20261218,
-            "place": "한국예술종합학교 석관동캠퍼스",
-            "realmName": "전시",
-            "area": "서울",
-            "sigungu": "성북구",
-            "thumbnail": "http://www.culture.go.kr/upload/ucms/oneCltInfo/2026/202603/70412e6a6ffc4e88bb9b27b83650f671.png",
-            "gpsX": 127.05736156997072,
-            "gpsY": 37.60664508681703
-          },
-          {
             "serviceName": "전시",
             "seq": 369846,
             "title": "열린수장고 상설전 《DMA 소장품 하이라이트 2026》",
@@ -154,6 +140,20 @@
             "thumbnail": "http://www.culture.go.kr/upload/ucms/oneCltInfo/2026/202602/ad18cf0a637e4b059ec687208c53b8a9.jpg",
             "gpsX": 127.38573164438354,
             "gpsY": 36.36690807810214
+          },
+          {
+            "serviceName": "공연",
+            "seq": 371541,
+            "title": "대학기록관 기획전시 &lt;1996, 무용원 한 발&gt;",
+            "startDate": 20260303,
+            "endDate": 20261218,
+            "place": "한국예술종합학교 석관동캠퍼스",
+            "realmName": "전시",
+            "area": "서울",
+            "sigungu": "성북구",
+            "thumbnail": "http://www.culture.go.kr/upload/ucms/oneCltInfo/2026/202603/70412e6a6ffc4e88bb9b27b83650f671.png",
+            "gpsX": 127.05736156997072,
+            "gpsY": 37.60664508681703
           }
         ]
       }

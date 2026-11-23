@@ -157,3 +157,30 @@ test('추천 로직: 사용자 관심사 일치 시 가산점이 반영된다', 
   );
   assert.match(withInterest.reason, /관심사\(전시\)/);
 });
+
+test('추천 로직: 맑은 날씨에 전시는 야외로 단정하지 않고 중립 문구를 사용한다', () => {
+  const sunnyIndoor = calculateEventRecommendScore(mockIndoorEvent, {
+    weatherCondition: 'sunny',
+    userLat: SEOUL_CITY_HALL.lat,
+    userLng: SEOUL_CITY_HALL.lng,
+    interests: [],
+    isFallbackLocation: false,
+  });
+
+  // '야외'라는 단어가 포함되지 않아야 함
+  assert.equal(sunnyIndoor.reason.includes('야외'), false);
+  // '가볍게 다녀오기 좋은' 문구 포함 확인
+  assert.match(sunnyIndoor.reason, /맑은 날 가볍게 다녀오기 좋은/);
+});
+
+test('추천 로직: 맑은 날씨에 야외 축제만 야외 문구를 사용한다', () => {
+  const sunnyOutdoor = calculateEventRecommendScore(mockOutdoorEvent, {
+    weatherCondition: 'sunny',
+    userLat: SEOUL_CITY_HALL.lat,
+    userLng: SEOUL_CITY_HALL.lng,
+    interests: [],
+    isFallbackLocation: false,
+  });
+
+  assert.match(sunnyOutdoor.reason, /맑은 날씨에 가기 좋은 야외/);
+});
