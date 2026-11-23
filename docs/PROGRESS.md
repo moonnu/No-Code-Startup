@@ -55,9 +55,9 @@
 - [x] README.md 최신화 (실행 방법, 환경변수, 폴더 구조, 한계점)
 
 ## 8. 마무리 검증
-- [ ] npm test 전체 통과
-- [ ] npm run build 성공
-- [ ] 개발 서버 실행 후 curl로 /, /events, /map, /me, /events/[id] 엔드포인트 검증
+- [x] npm test 전체 통과 (13개 테스트 전원 통과)
+- [x] npm run build 성공 (모든 정적/동적 라우트 정상 생성)
+- [x] 개발 서버 실행 후 curl로 /, /events, /map, /me, /events/[실제 id] HTTP 200 검증 완료
 
 ---
 
