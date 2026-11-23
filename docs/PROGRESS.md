@@ -1,0 +1,65 @@
+# 개발 진행 현황 (PROGRESS.md)
+
+- 최종 업데이트: 2026-11-23
+- 진행 방식: 계획서 작성 없이 즉시 순차 구현, 각 섹션 완료 시 git commit, npm test & npm run build 검증
+
+---
+
+## 1. 공통 UI와 홈 화면
+- [x] 모바일 퍼스트 레이아웃 (max-w-[430px] 중앙 정렬, Pretendard 폰트 CDN, 터치 영역 44px 이상)
+- [x] 상단 헤더 및 하단 탭 네비게이션 (홈, 행사 찾기, 지도, 내 활동 / 인라인 SVG)
+- [x] 공통 컴포넌트: EventCard, PriceBadge, Badge, Chip, Skeleton, EmptyState, ErrorState, Toast, BottomSheet
+- [x] 이미지 fallback 및 http -> https 정규화, 일반 img 사용
+- [x] 위치 훅 useGeolocation (실패/거부 시 서울시청 폴백)
+- [x] 홈 화면 (날씨 한 줄, 위치 폴백 배너, 추천 3개(/api/recommend), 직접 검색하기 버튼, 날씨 실패 시 폴백)
+
+## 2. 행사 찾기 (/events)와 지도 (/map)
+- [ ] 검색창 (키워드) + 최근 검색어 (localStorage 최대 5개, 개별 삭제)
+- [ ] 필터 바텀시트 (가격 무료만 기본 ON/요금 미확인 토글, 날짜, 관람 연령, 자치구, 분야) 및 적용 필터 칩
+- [ ] 행사 목록 (정렬: 거리순/인기순/별점순, 무한 스크롤 IntersectionObserver, 쿼리스트링 연동, 0건 시 제안)
+- [ ] 목록 ↔ 지도 뷰 전환 토글
+- [ ] Leaflet + OpenStreetMap dynamic import (SSR 방지, divIcon, 내 위치/행사 마커, 미니 카드)
+- [ ] 교체 가능한 EventMap 인터페이스 (components/map/EventMap.tsx)
+- [ ] /map 전체화면 지도 탭
+
+## 3. 행사 상세 (/events/[id])
+- [ ] 서버 컴포넌트 상세 조회 (lib/events getEventById, generateMetadata OG 태그, notFound)
+- [ ] 행사 정보 (이미지, 배지, 제목, 일정, 장소, 대상, 이용요금, 원문 링크, 정제된 설명)
+- [ ] 부가 정보 (미니맵 Leaflet, 좌표 기반 날씨 /api/weather, 혼잡도 '준비 중', 주변 식당·카페 /api/nearby + '제휴 쿠폰 준비 중')
+- [ ] 후기 목록 (최신/별점순), 평균 별점, 비슷한 행사 추천 (/api/events)
+- [ ] 하단 고정 액션 바 (찜하기 토글, 링크 복사 공유하기, 신청하기 링크, 후기 쓰기 바텀시트) + requireAuth 연동
+
+## 4. 로그인·회원가입 (Supabase Auth)
+- [ ] 패키지 설치 (@supabase/supabase-js, @supabase/ssr) 및 lib/supabase 클라이언트/서버 유틸
+- [ ] Supabase 미설정 시에도 조회/검색/추천 정상 동작 + 액션 시 안내 토스트
+- [ ] requireAuth (sessionStorage에 {returnTo, action, eventId} 저장 후 소셜 로그인 바텀시트 열기)
+- [ ] 소셜 로그인 (/auth/callback 세션 교환, 신규 profiles 생성 -> /onboarding 또는 returnTo)
+- [ ] /onboarding (닉네임 확인 + .ac.kr 대학생 인증 pending 처리 + 이전 액션 자동 실행 복귀)
+- [ ] useAuth 전역 인증 훅
+
+## 5. 데이터·내 활동
+- [ ] supabase/migrations 수정 (favorites, reviews에 event_snapshot jsonb 컬럼 추가, RLS 정책)
+- [ ] 찜 및 후기 CRUD API 라우트 및 집계 (평균 별점, 후기 수)
+- [ ] /events 인기순/별점순 Supabase 연동 (미연동 시 fallback)
+- [ ] /me 화면 (비로그인 유도, 찜한 행사 목록, 내 후기/별점 관리, 알림 '준비 중', 로그아웃, 프로필/대학생 인증 상태)
+
+## 6. 데이터 품질 수정 (기존 서버 코드 개선)
+- [ ] lib/recommend.ts 추천 이유 문구 개선 (야외 행사만 '야외', 전시/공연/교육은 중립 문구) + 단위 테스트
+- [ ] lib/events.ts kcisa, kopis 소스 0건 원인 분석 및 수정 (오류 로깅, 필터링 점검, api-notes.md 갱신)
+- [ ] lib/sources/tourApi.ts: tong.visitkorea.or.kr 이미지 https 정규화
+- [ ] 단위 테스트 전체(10개 + 신규) 통과 확인
+
+## 7. 문서·환경
+- [ ] .env.example 정리 (NEXT_PUBLIC_SUPABASE_* 추가, 불필요한 키 검토)
+- [ ] docs/auth-setup.md 초보자용 단계별 가이드 작성
+- [ ] README.md 최신화 (실행 방법, 환경변수, 폴더 구조, 한계점)
+
+## 8. 마무리 검증
+- [ ] npm test 전체 통과
+- [ ] npm run build 성공
+- [ ] 개발 서버 실행 후 curl로 /, /events, /map, /me, /events/[id] 엔드포인트 검증
+
+---
+
+## 막힘 / 이슈 기록
+*(발생 시 원인 기록)*
