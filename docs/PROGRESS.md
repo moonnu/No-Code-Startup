@@ -50,9 +50,9 @@
 - [x] 단위 테스트 전체(10개 + 신규) 통과 확인
 
 ## 7. 문서·환경
-- [ ] .env.example 정리 (NEXT_PUBLIC_SUPABASE_* 추가, 불필요한 키 검토)
-- [ ] docs/auth-setup.md 초보자용 단계별 가이드 작성
-- [ ] README.md 최신화 (실행 방법, 환경변수, 폴더 구조, 한계점)
+- [x] .env.example 정리 (NEXT_PUBLIC_SUPABASE_* 추가, 불필요한 키 검토)
+- [x] docs/auth-setup.md 초보자용 단계별 가이드 작성
+- [x] README.md 최신화 (실행 방법, 환경변수, 폴더 구조, 한계점)
 
 ## 8. 마무리 검증
 - [ ] npm test 전체 통과
