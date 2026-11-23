@@ -1,0 +1,674 @@
+{
+  "seoulGrid": {
+    "nx": 60,
+    "ny": 127
+  },
+  "ncst": [
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "PTY",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "1"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "REH",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "88"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "RN1",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "0.8"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "T1H",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "9.8"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "UUU",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "0.2"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "VEC",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "184"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "VVV",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "3.1"
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1500",
+      "category": "WSD",
+      "nx": 60,
+      "ny": 127,
+      "obsrValue": "3.1"
+    }
+  ],
+  "forecast": [
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "TMP",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "10",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "UUU",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "3.2",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VVV",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "1.9",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VEC",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "240",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WSD",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "3.8",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SKY",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "4",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PTY",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "POP",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "60",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WAV",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PCP",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "3.0mm",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "REH",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "90",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SNO",
+      "fcstDate": "20261123",
+      "fcstTime": "1500",
+      "fcstValue": "적설없음",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "TMP",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "10",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "UUU",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "2.9",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VVV",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "0.8",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VEC",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "255",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WSD",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "3.1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SKY",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "4",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PTY",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "POP",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "60",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WAV",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PCP",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "1.0mm",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "REH",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "90",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SNO",
+      "fcstDate": "20261123",
+      "fcstTime": "1600",
+      "fcstValue": "적설없음",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "TMP",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "10",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "UUU",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "2.6",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VVV",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "0.1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VEC",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "266",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WSD",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "2.7",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SKY",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "4",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PTY",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "POP",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "60",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WAV",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PCP",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "1.0mm",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "REH",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "90",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SNO",
+      "fcstDate": "20261123",
+      "fcstTime": "1700",
+      "fcstValue": "적설없음",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "TMP",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "10",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "UUU",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "2.7",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VVV",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VEC",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "270",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WSD",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "2.7",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SKY",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "4",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PTY",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "POP",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "60",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WAV",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PCP",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "1.0mm",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "REH",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "90",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SNO",
+      "fcstDate": "20261123",
+      "fcstTime": "1800",
+      "fcstValue": "적설없음",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "TMP",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "9",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "UUU",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "2.5",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VVV",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "VEC",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "270",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WSD",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "2.5",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SKY",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "4",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PTY",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "1",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "POP",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "60",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "WAV",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "0",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "PCP",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "1mm 미만",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "REH",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "90",
+      "nx": 60,
+      "ny": 127
+    },
+    {
+      "baseDate": "20261123",
+      "baseTime": "1400",
+      "category": "SNO",
+      "fcstDate": "20261123",
+      "fcstTime": "1900",
+      "fcstValue": "적설없음",
+      "nx": 60,
+      "ny": 127
+    }
+  ]
+}

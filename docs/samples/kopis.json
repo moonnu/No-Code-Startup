@@ -1,0 +1,83 @@
+{
+  "list": [
+    {
+      "mt20id": "PF307216",
+      "prfnm": "송우영 JAZZ PARADISO",
+      "prfpdfrom": "2026.12.11",
+      "prfpdto": "2026.12.11",
+      "fcltynm": "거암아트홀",
+      "poster": "http://www.kopis.or.kr/upload/pfmPoster/PF_PF307216_261123_143445.gif",
+      "area": "서울특별시",
+      "genrenm": "대중음악",
+      "openrun": "N",
+      "prfstate": "공연예정"
+    },
+    {
+      "mt20id": "PF307204",
+      "prfnm": "선지국",
+      "prfpdfrom": "2026.12.02",
+      "prfpdto": "2026.12.13",
+      "fcltynm": "미마지아트센터",
+      "poster": "http://www.kopis.or.kr/upload/pfmPoster/PF_PF307204_261123_140125.gif",
+      "area": "서울특별시",
+      "genrenm": "연극",
+      "openrun": "N",
+      "prfstate": "공연예정"
+    },
+    {
+      "mt20id": "PF307203",
+      "prfnm": "Y이야기 2부: 고요한 밤",
+      "prfpdfrom": "2026.12.10",
+      "prfpdto": "2026.12.20",
+      "fcltynm": "씨어터 쿰",
+      "poster": "http://www.kopis.or.kr/upload/pfmPoster/PF_PF307203_261123_140125.gif",
+      "area": "서울특별시",
+      "genrenm": "연극",
+      "openrun": "N",
+      "prfstate": "공연예정"
+    }
+  ],
+  "sampleDetail": {
+    "mt20id": "PF307216",
+    "mt13id": "FC003195-01",
+    "prfnm": "송우영 JAZZ PARADISO",
+    "frstregdt": "2026-11-23 14:34:46",
+    "prfpdfrom": "2026.12.11",
+    "prfpdto": "2026.12.11",
+    "fcltynm": "거암아트홀 (거암아트홀)",
+    "prfcast": "송우영, 이종원, 임슬기, 전재욱, 정성재, 김현미",
+    "prfcrew": "",
+    "prfruntime": "1시간 20분",
+    "prfage": "전체 관람가",
+    "entrpsnm": "에바 레코드(EVA RECORD)",
+    "entrpsnmP": "",
+    "entrpsnmA": "에바 레코드(EVA RECORD)",
+    "entrpsnmH": "에바 레코드(EVA RECORD)",
+    "entrpsnmS": "에바 레코드(EVA RECORD)",
+    "pcseguidance": "전석 40,000원",
+    "poster": "http://www.kopis.or.kr/upload/pfmPoster/PF_PF307216_261123_143445.gif",
+    "sty": "",
+    "area": "서울특별시",
+    "genrenm": "대중음악",
+    "openrun": "N",
+    "visit": "N",
+    "child": "N",
+    "daehakro": "N",
+    "festival": "N",
+    "musicallicense": "N",
+    "musicalcreate": "N",
+    "updatedate": "2026-11-23 15:00:03.047714",
+    "prfstate": "공연예정",
+    "mt10id": "FC003195",
+    "dtguidance": "금요일(18:30)",
+    "styurls": {
+      "styurl": "http://www.kopis.or.kr/upload/pfmIntroImage/PF_PF307216_202611230234458410.jpg"
+    },
+    "relates": {
+      "relate": {
+        "relatenm": "놀유니버스",
+        "relateurl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26016657"
+      }
+    }
+  }
+}
