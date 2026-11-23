@@ -23,11 +23,11 @@
 - [x] /map 전체화면 지도 탭
 
 ## 3. 행사 상세 (/events/[id])
-- [ ] 서버 컴포넌트 상세 조회 (lib/events getEventById, generateMetadata OG 태그, notFound)
-- [ ] 행사 정보 (이미지, 배지, 제목, 일정, 장소, 대상, 이용요금, 원문 링크, 정제된 설명)
-- [ ] 부가 정보 (미니맵 Leaflet, 좌표 기반 날씨 /api/weather, 혼잡도 '준비 중', 주변 식당·카페 /api/nearby + '제휴 쿠폰 준비 중')
-- [ ] 후기 목록 (최신/별점순), 평균 별점, 비슷한 행사 추천 (/api/events)
-- [ ] 하단 고정 액션 바 (찜하기 토글, 링크 복사 공유하기, 신청하기 링크, 후기 쓰기 바텀시트) + requireAuth 연동
+- [x] 서버 컴포넌트 상세 조회 (lib/events getEventById, generateMetadata OG 태그, notFound)
+- [x] 행사 정보 (이미지, 배지, 제목, 일정, 장소, 대상, 이용요금, 원문 링크, 정제된 설명)
+- [x] 부가 정보 (미니맵 Leaflet, 좌표 기반 날씨 /api/weather, 혼잡도 '준비 중', 주변 식당·카페 /api/nearby + '제휴 쿠폰 준비 중')
+- [x] 후기 목록 (최신/별점순), 평균 별점, 비슷한 행사 추천 (/api/events)
+- [x] 하단 고정 액션 바 (찜하기 토글, 링크 복사 공유하기, 신청하기 링크, 후기 쓰기 바텀시트) + requireAuth 연동
 
 ## 4. 로그인·회원가입 (Supabase Auth)
 - [ ] 패키지 설치 (@supabase/supabase-js, @supabase/ssr) 및 lib/supabase 클라이언트/서버 유틸
