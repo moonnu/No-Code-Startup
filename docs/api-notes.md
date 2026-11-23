@@ -227,3 +227,20 @@ export interface Event {
 | **isFree** | `item.IS_FREE === '무료'` | `item.PAYATNM === '무료'` | 요금조회(상세) | `pcseguidance.includes('무료')` |
 | **reservationUrl** | - | `item.SVCURL` | - | - |
 | **originalUrl** | `item.ORG_LINK \|\| item.HMPG_ADDR` | `item.SVCURL` | - | - |
+
+
+---
+
+## 4. 캐싱 아키텍처 및 한계점 (Phase 1 기준)
+
+### 4.1. 서버 인메모리 캐시 적용 현황
+- **행사 데이터 (Events)**: `lib/events.ts`에서 서울시 문화행사, 공공예약, 한국문화정보원, KOPIS 4개 소스 병합 데이터를 **6시간 TTL**로 메모리에 캐싱.
+- **날씨 데이터 (Weather)**: `lib/sources/kmaWeather.ts`에서 격자(nx, ny)별 기상청 실황 데이터를 **30분 TTL**로 메모리에 캐싱.
+- **KOPIS 상세 데이터**: `lib/sources/kopis.ts`에서 상세 가격/무료 판별 결과를 **6시간 TTL**로 메모리에 캐싱하고 동시 요청을 5개 이하로 제한.
+
+### 4.2. 현재 아키텍처의 한계 및 교체 지점
+- **서버 재시작/인스턴스 분산 시 초기화**: 현재는 Node.js 런타임의 힙 메모리(`Map`, 전역 변수)에 캐시가 상주하므로, 서버 재시작, 배포, Vercel/서버리스 환경의 다중 컨테이너 환경에서는 캐시가 유지되지 않거나 인스턴스 간 불일치가 발생합니다.
+- **배포 및 상용화 시 전환 계획 (Phase 5)**:
+  - **Supabase DB 연동 (`events` 테이블)**: Phase 5에서 배치 작업(스케줄러 또는 주기적 크론 함수)을 통해 외부 API를 주기적으로 크롤링하여 `events` 테이블에 UPSERT 저장.
+  - **외부 캐시 계층 도입**: 기상청 단기예보 및 빈번한 위치 쿼리는 Supabase Postgres 캐시 테이블 또는 Redis(Upstash Redis)로 전환하여 서버 무상태성(Stateless)과 캐시 지속성을 확보할 예정입니다.
+  - 코드 내 교체 지점: `lib/events.ts`의 `fetchAllEvents()`, `getEventById()`, `lib/sources/kmaWeather.ts`의 `getWeather()`.
