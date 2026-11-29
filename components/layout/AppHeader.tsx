@@ -57,11 +57,8 @@ export function AppHeader({ title, showBack = false, rightAction, large = false,
   };
 
   return (
-    <header
-      className={`sticky top-0 z-40 flex items-center justify-between h-14 select-none ${transparent ? 'px-3' : 'px-2'} ${
-        transparent ? 'bg-transparent' : 'bg-white'
-      }`}
-    >
+    <header className={`sticky top-0 z-40 pt-safe select-none ${transparent ? 'bg-transparent' : 'bg-white'}`}>
+      <div className={`h-[var(--header-h)] flex items-center justify-between ${transparent ? 'px-3' : 'px-2'}`}>
       <div className="flex items-center min-w-0 gap-0.5">
         {showBack ? (
           <>
@@ -87,6 +84,7 @@ export function AppHeader({ title, showBack = false, rightAction, large = false,
       </div>
 
       <div className={`flex items-center pr-1 ${transparent ? 'gap-2' : 'gap-0.5'}`}>{rightAction}</div>
+      </div>
     </header>
   );
 }

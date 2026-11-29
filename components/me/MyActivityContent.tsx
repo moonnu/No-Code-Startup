@@ -221,7 +221,7 @@ export function MyActivityContent() {
   // 비로그인 상태 화면
   if (!authLoading && !user) {
     return (
-      <div className="flex flex-col flex-1 bg-surface -mb-28 pb-28">
+      <div className="flex flex-col flex-1 bg-surface -mb-[var(--nav-space)] pb-nav">
         <PageTitle />
         <div className="px-4 space-y-3">
           <button
@@ -267,7 +267,7 @@ export function MyActivityContent() {
   }
 
   return (
-    <div className="flex flex-col flex-1 bg-surface -mb-28 pb-28">
+    <div className="flex flex-col flex-1 bg-surface -mb-[var(--nav-space)] pb-nav">
       <PageTitle />
 
       <div className="px-4 space-y-3">
@@ -468,7 +468,7 @@ export function MyActivityContent() {
               type="text"
               value={editNickname}
               onChange={(e) => setEditNickname(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-[15px] rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              className="w-full min-h-[44px] px-3.5 py-2 text-base rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </div>
 
@@ -479,7 +479,7 @@ export function MyActivityContent() {
               value={editEmail}
               onChange={(e) => setEditEmail(e.target.value)}
               placeholder="yourname@univ.ac.kr"
-              className="w-full min-h-[44px] px-3.5 py-2 text-[15px] rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              className="w-full min-h-[44px] px-3.5 py-2 text-base rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
             <p className="text-[12px] text-ink-500">
               * 학교 이메일 입력 시 대학생 인증 대기 상태로 등록됩니다.
@@ -516,8 +516,10 @@ export function MyActivityContent() {
 
 function PageTitle() {
   return (
-    <header className="h-16 flex items-center px-5">
+    <header className="pt-safe">
+      <div className="h-16 flex items-center px-5">
       <h1 className="text-[24px] font-extrabold tracking-tight text-ink-900">내 활동</h1>
+      </div>
     </header>
   );
 }

@@ -28,7 +28,7 @@ export function BottomNav() {
       aria-label="하단 메뉴"
       className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none pb-safe"
     >
-      <div className="pointer-events-auto w-[calc(100%-24px)] max-w-[406px] h-[68px] px-1.5 flex items-center rounded-full bg-white/95 backdrop-blur-md border border-line shadow-[0_8px_24px_rgba(17,24,39,0.12)]">
+      <div className="pointer-events-auto w-[calc(100%-24px-var(--safe-left)-var(--safe-right))] max-w-[406px] h-[var(--nav-h)] px-1.5 flex items-center rounded-full bg-white/95 backdrop-blur-md border border-line shadow-[0_8px_24px_rgba(17,24,39,0.12)]">
         {NAV_ITEMS.map((item) => {
           const active = item.match(pathname);
           return (

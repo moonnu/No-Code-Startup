@@ -293,12 +293,12 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
   ];
 
   return (
-    <div className="flex flex-col flex-1 pb-28">
+    <div className="flex flex-col flex-1 pb-[var(--action-bar-space)]">
       {/* 대표 이미지 + 겹친 헤더 */}
       <div className="relative w-full aspect-square bg-surface overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imgSrc} alt={event.title} onError={() => setImgError(true)} className="w-full h-full object-cover" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[calc(7rem+var(--safe-top))] bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
         <div className="absolute inset-x-0 top-0">
           <AppHeader
             showBack
@@ -571,7 +571,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
       )}
 
       {/* 하단 고정 액션 바: 찜 | 후기 | 신청 */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex justify-center">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex justify-center px-safe">
         <div className="w-full max-w-[430px] bg-white border-t border-line px-4 pt-3 pb-safe flex items-center gap-2">
           <button
             type="button"

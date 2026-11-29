@@ -44,7 +44,7 @@ export function MapTabContent() {
   }, [userLat, userLng, geoLoading]);
 
   return (
-    <div className="relative flex-1 -mb-28 h-[100dvh] overflow-hidden">
+    <div className="map-under-nav relative flex-1 -mb-[var(--nav-space)] h-dvh overflow-hidden">
       {loading ? (
         <div className="w-full h-full flex flex-col items-center justify-center bg-surface">
           <Skeleton className="w-14 h-14 rounded-full mb-3 bg-line" />
@@ -62,7 +62,7 @@ export function MapTabContent() {
       )}
 
       {/* 상단 플로팅 검색바 + 개수 */}
-      <div className="absolute top-3 left-3 right-3 z-20 space-y-2">
+      <div className="absolute top-[calc(var(--safe-top)+12px)] left-3 right-3 z-20 space-y-2">
         <Link
           href="/events"
           className="flex items-center gap-2.5 h-12 px-4 rounded-2xl bg-white shadow-[0_4px_16px_rgba(17,24,39,0.12)] text-[15px] text-ink-500"
@@ -87,7 +87,7 @@ export function MapTabContent() {
 
       {/* 하단 미니 카드 (탭 바 위) */}
       {selectedEvent && (
-        <div className="absolute bottom-[100px] left-3 right-3 z-20">
+        <div className="absolute bottom-[calc(var(--nav-space)+4px)] left-3 right-3 z-20">
           <div className="relative">
             <button
               type="button"

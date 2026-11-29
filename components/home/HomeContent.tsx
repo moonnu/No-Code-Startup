@@ -164,7 +164,8 @@ export function HomeContent() {
   return (
     <div className="flex flex-col flex-1">
       {/* 헤더: 기준 위치 + 아이콘 */}
-      <header className="sticky top-0 z-40 bg-white flex items-center justify-between h-14 pl-4 pr-2">
+      <header className="sticky top-0 z-40 bg-white pt-safe">
+        <div className="flex items-center justify-between h-[var(--header-h)] pl-4 pr-2">
         <button
           type="button"
           onClick={isFallback ? retryGeo : undefined}
@@ -184,6 +185,7 @@ export function HomeContent() {
           <HeaderIconButton label="내 활동" href="/me">
             <Icon name="bell" className="w-6 h-6" />
           </HeaderIconButton>
+        </div>
         </div>
       </header>
 
@@ -293,7 +295,7 @@ export function HomeContent() {
       )}
 
       {/* 플로팅 버튼: 행사 찾기 */}
-      <div className="fixed bottom-[96px] left-0 right-0 z-30 flex justify-center pointer-events-none">
+      <div className="fixed bottom-[calc(var(--nav-space)-4px)] left-0 right-0 z-30 flex justify-center pointer-events-none px-safe">
         <div className="w-full max-w-[430px] flex justify-end px-4">
           <Link
             href="/events"

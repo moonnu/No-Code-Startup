@@ -32,7 +32,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
       />
 
       {/* 바텀 시트 컨텐츠 */}
-      <div className="relative z-10 w-full max-w-[430px] bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
+      <div className="relative z-10 w-full max-w-[430px] bg-white rounded-t-3xl shadow-2xl max-h-[calc(100dvh-var(--safe-top)-24px)] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
         {/* 드래그 핸들 */}
         <div className="pt-3 pb-1 flex justify-center cursor-grab active:cursor-grabbing">
           <div className="w-10 h-1 rounded-full bg-ink-300" />
@@ -54,7 +54,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
         </div>
 
         {/* 바디 */}
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+        <div className="px-5 pt-5 pb-[calc(20px+var(--safe-bottom))] overflow-y-auto overscroll-contain flex-1">{children}</div>
       </div>
     </div>
   );

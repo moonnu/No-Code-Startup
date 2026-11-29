@@ -72,6 +72,13 @@
 - [x] 내 활동: 회색 배경 위 흰 카드 묶음(프로필 / 찜·후기·알림 / 설정)
 - [x] 확인: `tsc` 통과, `npm test` 13개 통과, `npm run build` 성공, 개발 서버 + 헤드리스 크롬 모바일 스크린샷(`docs/screenshots/redesign/`)
 
+## 10. 아이폰 Safe Area 대응 (2026-11-30)
+- [x] `viewport-fit=cover` + `themeColor`, 홈 화면 추가 시 앱처럼 열리도록 `appleWebApp` 설정 (`app/layout.tsx`)
+- [x] Safe Area 변수(`--safe-top/bottom/left/right`)와 레이아웃 변수(`--header-h`, `--nav-space`, `--action-bar-space`), 유틸리티(`pt-safe`, `pb-safe`, `px-safe`, `pb-nav`, `top-below-header`) 추가 (`app/globals.css`)
+- [x] 헤더(상단 노치/다이내믹 아일랜드), 하단 탭·플로팅 버튼·토스트·상세 하단 바(홈 인디케이터), 지도 오버레이와 Leaflet 컨트롤, 바텀시트 높이·여백에 적용
+- [x] iOS 입력창 자동 확대 방지(입력 글자 16px 이상), `100vh` → `dvh`, 더블탭 확대 지연 제거
+- [x] 확인: iPhone 15 Pro(393×852) 에뮬레이션 + safe area(위 59px/아래 34px) 주입 스크린샷(`docs/screenshots/iphone/`, 분홍 띠 = safe area), `tsc`·`npm test`·`npm run build` 통과
+
 ---
 
 ## 막힘 / 이슈 기록
