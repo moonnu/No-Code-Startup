@@ -12,7 +12,9 @@ import { Chip } from '@/components/common/Chip';
 import { EventMap } from '@/components/map/EventMap';
 import { EventFilterBottomSheet, FilterValues } from './EventFilterBottomSheet';
 import { RecentSearches, saveRecentSearch } from './RecentSearches';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
+import { Icon } from '@/components/common/Icon';
+import { EVENT_CATEGORIES } from '@/lib/constants';
 
 interface EventListContentProps {
   initialViewMode?: 'list' | 'map';
@@ -37,6 +39,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
   const [viewMode, setViewMode] = useState<'list' | 'map'>(viewParam);
   const [searchInput, setSearchInput] = useState(keywordParam);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   // 이벤트 데이터 상태
   const [events, setEvents] = useState<Event[]>([]);
@@ -249,195 +252,220 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
     }
   };
 
+  const extraChips = activeChips.filter((c) => c.key !== 'category');
+  const showRecent = searchFocused && !searchInput;
+
+  const sortOptions: { key: EventSortType; label: string; disabled?: boolean }[] = [
+    { key: 'distance', label: '거리순' },
+    { key: 'popular', label: '인기순' },
+    { key: 'rating', label: ratingAvailable ? '별점순' : '별점순(준비 중)', disabled: !ratingAvailable },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 pb-6">
+    <div className="flex flex-col flex-1">
       <AppHeader
         title="행사 찾기"
+        large
         rightAction={
-          <button
-            type="button"
+          <HeaderIconButton
+            label={viewMode === 'list' ? '지도로 보기' : '목록으로 보기'}
             onClick={() => setViewMode((m) => (m === 'list' ? 'map' : 'list'))}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors"
           >
-            {viewMode === 'list' ? '🗺️ 지도' : '📋 목록'}
-          </button>
+            <Icon name={viewMode === 'list' ? 'map' : 'list'} className="w-6 h-6" />
+          </HeaderIconButton>
         }
       />
 
-      {/* 상단 검색바 & 최근 검색어 & 필터바 */}
-      <div className="p-4 bg-white border-b border-slate-100 space-y-2.5 sticky top-14 z-30">
-        <form onSubmit={handleSearchSubmit} className="relative flex items-center">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="행사명, 장소, 키워드 검색"
-            className="w-full min-h-[44px] pl-10 pr-12 rounded-2xl bg-slate-100 border border-transparent focus:border-indigo-400 focus:bg-white text-xs sm:text-sm text-slate-800 focus:outline-none transition-all"
-          />
-          <span className="absolute left-3.5 text-slate-400 text-sm">🔍</span>
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput('');
-                updateQueryParams({ keyword: null });
-              }}
-              className="absolute right-12 text-slate-400 hover:text-slate-600 p-1"
-            >
-              ✕
-            </button>
-          )}
-          <button
-            type="submit"
-            className="absolute right-2 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors min-h-[32px]"
-          >
-            검색
-          </button>
+      {/* 검색바 + 분야 칩 (스크롤 시 상단 고정) */}
+      <div className="sticky top-14 z-30 bg-white pb-3 border-b border-line">
+        <form onSubmit={handleSearchSubmit} className="px-4" role="search">
+          <label className="relative flex items-center">
+            <span className="sr-only">행사 검색</span>
+            <Icon name="search" className="absolute left-3.5 w-5 h-5 text-ink-500 pointer-events-none" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              placeholder="행사명, 장소, 키워드로 검색"
+              className="w-full h-11 pl-11 pr-11 rounded-xl bg-surface text-[15px] text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-brand-200 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setSearchInput('');
+                  updateQueryParams({ keyword: null });
+                }}
+                className="absolute right-1 w-10 h-10 flex items-center justify-center text-ink-500"
+                aria-label="검색어 지우기"
+              >
+                <span className="w-5 h-5 rounded-full bg-ink-300 text-white flex items-center justify-center">
+                  <Icon name="x" className="w-3 h-3" strokeWidth={3} />
+                </span>
+              </button>
+            )}
+          </label>
         </form>
 
-        <RecentSearches onSelect={handleSelectRecent} />
-
-        {/* 필터 버튼 및 활성 칩들 */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none px-4 pt-3">
           <button
             type="button"
             onClick={() => setIsFilterOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shrink-0 min-h-[36px]"
+            className={`relative shrink-0 h-9 px-3 inline-flex items-center gap-1 rounded-full text-sm font-semibold border ${
+              extraChips.length > 0 ? 'border-brand-600 text-brand-700 bg-brand-50' : 'border-line text-ink-700 bg-white'
+            }`}
+            aria-label="상세 필터 열기"
           >
-            <span>⚙️ 필터</span>
-            {activeChips.length > 0 && (
-              <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center">
-                {activeChips.length}
-              </span>
-            )}
+            <Icon name="sliders" className="w-4 h-4" strokeWidth={2} />
+            필터
+            {extraChips.length > 0 && <span className="text-[12px] font-bold">{extraChips.length}</span>}
           </button>
-
-          {activeChips.map((chip) => (
-            <Chip key={chip.key} label={chip.label} onRemove={chip.onRemove} active={true} />
+          <Chip
+            label="전체"
+            active={!categoryParam || categoryParam === 'all'}
+            onClick={() => updateQueryParams({ category: null })}
+          />
+          {EVENT_CATEGORIES.map((cat) => (
+            <Chip
+              key={cat}
+              label={cat}
+              active={categoryParam === cat}
+              onClick={() => updateQueryParams({ category: categoryParam === cat ? null : cat })}
+            />
           ))}
         </div>
-      </div>
 
-      {/* 정렬 바 및 결과 개수 */}
-      <div className="px-4 py-2 flex items-center justify-between text-xs text-slate-500">
-        <div>
-          총 <span className="font-bold text-slate-900">{totalCount}</span>개의 행사
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => updateQueryParams({ sort: 'distance' })}
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              sortParam === 'distance'
-                ? 'bg-slate-900 text-white font-bold'
-                : 'text-slate-600 hover:bg-slate-200/60'
-            }`}
-          >
-            거리순
-          </button>
-          <button
-            type="button"
-            onClick={() => updateQueryParams({ sort: 'popular' })}
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              sortParam === 'popular'
-                ? 'bg-slate-900 text-white font-bold'
-                : 'text-slate-600 hover:bg-slate-200/60'
-            }`}
-          >
-            인기순
-          </button>
-          <button
-            type="button"
-            disabled={!ratingAvailable}
-            onClick={() => updateQueryParams({ sort: 'rating' })}
-            title={!ratingAvailable ? '별점 데이터가 아직 없습니다' : ''}
-            className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-              sortParam === 'rating'
-                ? 'bg-slate-900 text-white font-bold'
-                : !ratingAvailable
-                ? 'text-slate-300 cursor-not-allowed'
-                : 'text-slate-600 hover:bg-slate-200/60'
-            }`}
-          >
-            별점순 {!ratingAvailable && <span className="text-[10px]">(준비중)</span>}
-          </button>
-        </div>
-      </div>
-
-      {/* 컨텐츠 영역: 목록 또는 지도 */}
-      {viewMode === 'map' ? (
-        <div className="relative flex-1 w-full min-h-[500px]">
-          <EventMap
-            events={events}
-            userLat={userLat}
-            userLng={userLng}
-            selectedEventId={selectedMapEvent?.id}
-            onSelectEvent={(ev) => setSelectedMapEvent(ev)}
-            className="w-full h-[calc(100vh-210px)]"
-          />
-
-          {/* 지도 하단 플로팅 미니 카드 */}
-          {selectedMapEvent && (
-            <div className="absolute bottom-4 left-4 right-4 z-20">
-              <div className="relative">
+        {extraChips.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none px-4 pt-2">
+            {extraChips.map((chip) => (
+              <span
+                key={chip.key}
+                className="shrink-0 inline-flex items-center gap-0.5 h-8 pl-3 pr-1 rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700"
+              >
+                {chip.label}
                 <button
                   type="button"
-                  onClick={() => setSelectedMapEvent(null)}
-                  className="absolute -top-2 -right-2 z-30 w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center shadow-md"
+                  onClick={chip.onRemove}
+                  className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-brand-100"
+                  aria-label={`${chip.label} 필터 해제`}
                 >
-                  ✕
+                  <Icon name="x" className="w-3.5 h-3.5" strokeWidth={2.2} />
                 </button>
-                <EventCard event={selectedMapEvent} showRecommendReason={false} />
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="px-4 space-y-3">
-          {loading ? (
-            <div className="space-y-3">
-              <EventCardSkeleton />
-              <EventCardSkeleton />
-              <EventCardSkeleton />
-            </div>
-          ) : error ? (
-            <ErrorState
-              title="행사 목록을 불러오지 못했어요"
-              message={error}
-              onRetry={() => fetchEvents(1, true)}
-            />
-          ) : events.length === 0 ? (
-            <EmptyState
-              title="조건에 맞는 무료 행사가 없어요"
-              description="검색어를 바꾸거나 아래 추천 방법을 시도해 보세요."
-              suggestions={[
-                '날짜 범위를 넓혀보세요',
-                '요금 미확인 행사도 포함해보세요',
-                '전체 자치구로 검색해보세요',
-              ]}
-              onSelectSuggestion={(sug) => {
-                if (sug.includes('날짜')) handleRelaxFilter('date');
-                if (sug.includes('요금')) handleRelaxFilter('fee');
-                if (sug.includes('자치구')) updateQueryParams({ district: null });
-              }}
-            />
-          ) : (
-            <>
-              {events.map((event) => (
-                <EventCard key={event.id} event={event} showRecommendReason={false} />
-              ))}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
-              {/* 무한 스크롤 센티넬 */}
-              <div ref={observerTargetRef} className="py-2 flex justify-center">
-                {loadingMore && <EventCardSkeleton />}
-                {!loadingMore && page >= totalPages && events.length > 0 && (
-                  <span className="text-xs text-slate-400 py-3">모든 행사를 불러왔어요 ✨</span>
-                )}
-              </div>
-            </>
+      {showRecent ? (
+        <RecentSearches onSelect={handleSelectRecent} />
+      ) : (
+        <>
+          {/* 결과 수 + 정렬 */}
+          <div className="px-5 h-12 flex items-center justify-between text-[13px]">
+            <p className="text-ink-500">
+              <span className="font-bold text-ink-900">{totalCount.toLocaleString()}</span>개의 행사
+            </p>
+            <div className="flex items-center">
+              {sortOptions.map((opt, i) => (
+                <React.Fragment key={opt.key}>
+                  {i > 0 && <span className="w-px h-3 bg-line mx-1" aria-hidden />}
+                  <button
+                    type="button"
+                    disabled={opt.disabled}
+                    onClick={() => updateQueryParams({ sort: opt.key })}
+                    aria-pressed={sortParam === opt.key}
+                    className={`h-11 px-1.5 ${
+                      sortParam === opt.key
+                        ? 'font-bold text-ink-900'
+                        : opt.disabled
+                        ? 'text-ink-300 cursor-not-allowed'
+                        : 'text-ink-500 hover:text-ink-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {viewMode === 'map' ? (
+            <div className="relative flex-1 w-full min-h-[500px]">
+              <EventMap
+                events={events}
+                userLat={userLat}
+                userLng={userLng}
+                selectedEventId={selectedMapEvent?.id}
+                onSelectEvent={(ev) => setSelectedMapEvent(ev)}
+                className="w-full h-[calc(100vh-290px)]"
+              />
+
+              {selectedMapEvent && (
+                <div className="absolute bottom-4 left-3 right-3 z-20">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapEvent(null)}
+                      className="absolute -top-3 right-2 z-30 w-8 h-8 rounded-full bg-white text-ink-700 flex items-center justify-center shadow-md border border-line"
+                      aria-label="미리보기 닫기"
+                    >
+                      <Icon name="x" className="w-4 h-4" strokeWidth={2.2} />
+                    </button>
+                    <EventCard event={selectedMapEvent} variant="floating" showRecommendReason={false} />
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="px-5">
+              {loading ? (
+                <div className="divide-y divide-line">
+                  <EventCardSkeleton />
+                  <EventCardSkeleton />
+                  <EventCardSkeleton />
+                </div>
+              ) : error ? (
+                <ErrorState
+                  title="행사 목록을 불러오지 못했어요"
+                  message={error}
+                  onRetry={() => fetchEvents(1, true)}
+                />
+              ) : events.length === 0 ? (
+                <EmptyState
+                  title="조건에 맞는 무료 행사가 없어요"
+                  description="검색어를 바꾸거나 아래 방법을 시도해 보세요."
+                  suggestions={['날짜 범위 넓히기', '요금 미확인 포함', '전체 자치구로 보기']}
+                  onSelectSuggestion={(sug) => {
+                    if (sug.includes('날짜')) handleRelaxFilter('date');
+                    if (sug.includes('요금')) handleRelaxFilter('fee');
+                    if (sug.includes('자치구')) updateQueryParams({ district: null });
+                  }}
+                />
+              ) : (
+                <>
+                  <div className="divide-y divide-line">
+                    {events.map((event) => (
+                      <EventCard key={event.id} event={event} showRecommendReason={false} />
+                    ))}
+                  </div>
+
+                  {/* 무한 스크롤 센티넬 */}
+                  <div ref={observerTargetRef} className="py-2 flex justify-center">
+                    {loadingMore && <EventCardSkeleton />}
+                    {!loadingMore && page >= totalPages && events.length > 0 && (
+                      <span className="text-[13px] text-ink-500 py-4">모든 행사를 불러왔어요</span>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
 
       {/* 필터 바텀시트 */}

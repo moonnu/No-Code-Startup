@@ -10,33 +10,21 @@ interface PriceBadgeProps {
   className?: string;
 }
 
+/** 무료(초록) / 요금 미확인(회색) / 유료(주황) 배지 */
 export function PriceBadge({ priceType, isFree, priceText, className = '' }: PriceBadgeProps) {
+  const base = 'inline-flex items-center leading-none px-1.5 py-1 rounded-[5px] text-[11px] font-bold';
+
   if (isFree || priceType === 'free') {
-    return (
-      <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 ${className}`}
-      >
-        무료
-      </span>
-    );
+    return <span className={`${base} bg-emerald-50 text-emerald-700 ${className}`}>무료</span>;
   }
 
   if (priceType === 'unknown' || (!priceType && isFree === undefined)) {
     return (
-      <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 ${className}`}
-        title={priceText || '요금 미확인'}
-      >
+      <span className={`${base} bg-surface text-ink-500 ${className}`} title={priceText || '요금 미확인'}>
         요금 미확인
       </span>
     );
   }
 
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 ${className}`}
-    >
-      유료
-    </span>
-  );
+  return <span className={`${base} bg-orange-50 text-orange-700 ${className}`}>유료</span>;
 }

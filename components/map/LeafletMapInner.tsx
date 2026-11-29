@@ -71,7 +71,7 @@ export default function LeafletMapInner({
         className: 'custom-user-marker',
         html: `
           <div style="position:relative; width:24px; height:24px; display:flex; align-items:center; justify-content:center;">
-            <div style="position:absolute; width:24px; height:24px; border-radius:50%; background:#6366f1; opacity:0.3; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;"></div>
+            <div style="position:absolute; width:24px; height:24px; border-radius:50%; background:#4f46e5; opacity:0.25; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;"></div>
             <div style="width:14px; height:14px; border-radius:50%; background:#4f46e5; border:2.5px solid #ffffff; box-shadow:0 2px 4px rgba(0,0,0,0.2);"></div>
           </div>
         `,
@@ -91,20 +91,20 @@ export default function LeafletMapInner({
 
     validEvents.forEach((ev) => {
       const isSelected = ev.id === selectedEventId;
-      const bgColor = isSelected ? '#4338ca' : '#4f46e5';
-      const scale = isSelected ? 'scale(1.2)' : 'scale(1)';
+      const bgColor = isSelected ? '#1a1c20' : '#ffffff';
+      const fgColor = isSelected ? '#ffffff' : '#1a1c20';
+      const scale = isSelected ? 'scale(1.15)' : 'scale(1)';
 
       const markerHtml = `
         <div style="transform: ${scale}; transition: transform 0.2s; cursor: pointer; display: flex; flex-direction: column; align-items: center;">
           <div style="
             background: ${bgColor};
-            color: #ffffff;
-            font-size: 11px;
+            color: ${fgColor};
+            font-size: 12px;
             font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 12px;
-            box-shadow: 0 3px 6px rgba(0,0,0,0.25);
-            border: 2px solid #ffffff;
+            padding: 5px 10px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(17,24,39,0.22);
             white-space: nowrap;
             max-width: 120px;
             overflow: hidden;

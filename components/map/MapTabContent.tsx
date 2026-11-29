@@ -6,7 +6,7 @@ import { Event } from '@/lib/types';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { EventMap } from './EventMap';
 import { EventCard } from '@/components/common/EventCard';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { Icon } from '@/components/common/Icon';
 import { Skeleton } from '@/components/common/Skeleton';
 
 export function MapTabContent() {
@@ -44,60 +44,63 @@ export function MapTabContent() {
   }, [userLat, userLng, geoLoading]);
 
   return (
-    <div className="flex flex-col flex-1 h-screen overflow-hidden">
-      <AppHeader
-        title="내 주변 지도"
-        rightAction={
+    <div className="relative flex-1 -mb-28 h-[100dvh] overflow-hidden">
+      {loading ? (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-surface">
+          <Skeleton className="w-14 h-14 rounded-full mb-3 bg-line" />
+          <p className="text-[13px] text-ink-500 font-medium">내 주변 행사를 지도에 올리는 중</p>
+        </div>
+      ) : (
+        <EventMap
+          events={events}
+          userLat={userLat}
+          userLng={userLng}
+          selectedEventId={selectedEvent?.id}
+          onSelectEvent={(ev) => setSelectedEvent(ev)}
+          className="w-full h-full"
+        />
+      )}
+
+      {/* 상단 플로팅 검색바 + 개수 */}
+      <div className="absolute top-3 left-3 right-3 z-20 space-y-2">
+        <Link
+          href="/events"
+          className="flex items-center gap-2.5 h-12 px-4 rounded-2xl bg-white shadow-[0_4px_16px_rgba(17,24,39,0.12)] text-[15px] text-ink-500"
+        >
+          <Icon name="search" className="w-5 h-5 text-ink-700" />
+          행사명, 장소로 검색
+        </Link>
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white shadow-[0_2px_10px_rgba(17,24,39,0.12)] text-[13px] font-bold text-ink-900">
+            <Icon name="map" filled className="w-4 h-4 text-brand-600" />
+            주변 무료 행사 {events.length}개
+          </span>
           <Link
             href="/events"
-            className="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors min-h-[36px] flex items-center"
+            className="inline-flex items-center gap-1 h-9 px-3.5 rounded-full bg-white shadow-[0_2px_10px_rgba(17,24,39,0.12)] text-[13px] font-semibold text-ink-700"
           >
-            📋 목록보기
+            <Icon name="list" className="w-4 h-4" />
+            목록
           </Link>
-        }
-      />
-
-      <div className="relative flex-1 w-full h-[calc(100vh-120px)]">
-        {loading ? (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100">
-            <Skeleton className="w-16 h-16 rounded-full mb-3" />
-            <p className="text-xs text-slate-500 font-medium">내 주변 행사를 지도에 올리는 중...</p>
-          </div>
-        ) : (
-          <EventMap
-            events={events}
-            userLat={userLat}
-            userLng={userLng}
-            selectedEventId={selectedEvent?.id}
-            onSelectEvent={(ev) => setSelectedEvent(ev)}
-            className="w-full h-full"
-          />
-        )}
-
-        {/* 상단 오버레이 정보 */}
-        <div className="absolute top-3 left-4 right-4 z-20 pointer-events-none flex justify-center">
-          <span className="pointer-events-auto bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-800 shadow-md border border-slate-100">
-            📍 내 주변 무료 행사 {events.length}개
-          </span>
         </div>
-
-        {/* 하단 미니 카드 팝업 */}
-        {selectedEvent && (
-          <div className="absolute bottom-4 left-4 right-4 z-20 animate-in slide-in-from-bottom duration-200">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setSelectedEvent(null)}
-                className="absolute -top-2 -right-2 z-30 w-7 h-7 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center shadow-lg border-2 border-white"
-                aria-label="닫기"
-              >
-                ✕
-              </button>
-              <EventCard event={selectedEvent} showRecommendReason={false} />
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* 하단 미니 카드 (탭 바 위) */}
+      {selectedEvent && (
+        <div className="absolute bottom-[100px] left-3 right-3 z-20">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSelectedEvent(null)}
+              className="absolute -top-3 right-2 z-30 w-8 h-8 rounded-full bg-white text-ink-700 flex items-center justify-center shadow-md border border-line"
+              aria-label="미리보기 닫기"
+            >
+              <Icon name="x" className="w-4 h-4" strokeWidth={2.2} />
+            </button>
+            <EventCard event={selectedEvent} variant="floating" showRecommendReason={false} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

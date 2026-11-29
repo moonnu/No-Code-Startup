@@ -19,10 +19,10 @@ export interface EventMapProps {
 const LeafletMapInner = dynamic(() => import('./LeafletMapInner'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-slate-100 rounded-2xl">
+    <div className="w-full h-full min-h-[300px] flex items-center justify-center bg-surface rounded-2xl">
       <div className="flex flex-col items-center gap-2">
         <Skeleton className="w-12 h-12 rounded-full" />
-        <span className="text-xs text-slate-500 font-medium">지도를 불러오는 중...</span>
+        <span className="text-xs text-ink-500 font-medium">지도를 불러오는 중...</span>
       </div>
     </div>
   ),

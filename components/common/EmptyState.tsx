@@ -1,4 +1,5 @@
 import React from 'react';
+import { Icon } from './Icon';
 
 interface EmptyStateProps {
   title?: string;
@@ -20,29 +21,25 @@ export function EmptyState({
   className = '',
 }: EmptyStateProps) {
   return (
-    <div className={`flex flex-col items-center justify-center text-center p-8 bg-white rounded-2xl border border-slate-100 ${className}`}>
-      <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-2xl mb-4 text-slate-400">
-        🔍
+    <div className={`flex flex-col items-center justify-center text-center px-6 py-12 ${className}`}>
+      <div className="w-14 h-14 rounded-full bg-surface flex items-center justify-center mb-4 text-ink-500">
+        <Icon name="search" className="w-6 h-6" />
       </div>
-      <h3 className="text-base font-semibold text-slate-800 mb-1">{title}</h3>
-      <p className="text-sm text-slate-500 max-w-xs mb-4 leading-relaxed">{description}</p>
+      <h3 className="text-base font-bold text-ink-900 mb-1">{title}</h3>
+      <p className="text-sm text-ink-500 max-w-xs mb-5 leading-relaxed">{description}</p>
 
       {suggestions && suggestions.length > 0 && (
-        <div className="w-full bg-slate-50 rounded-xl p-3 mb-4 text-left border border-slate-100">
-          <p className="text-xs font-semibold text-slate-700 mb-2">💡 이렇게 찾아보세요</p>
-          <ul className="space-y-1.5">
-            {suggestions.map((suggestion, idx) => (
-              <li key={idx}>
-                <button
-                  type="button"
-                  onClick={() => onSelectSuggestion?.(suggestion)}
-                  className="text-xs text-indigo-600 hover:text-indigo-800 text-left hover:underline block"
-                >
-                  • {suggestion}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-wrap justify-center gap-2 mb-5">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => onSelectSuggestion?.(suggestion)}
+              className="h-9 px-3.5 rounded-full bg-surface text-[13px] font-medium text-ink-700 hover:bg-line transition-colors"
+            >
+              {suggestion}
+            </button>
+          ))}
         </div>
       )}
 
@@ -50,7 +47,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-all active:scale-95"
+          className="h-11 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition-all active:scale-95"
         >
           {actionLabel}
         </button>

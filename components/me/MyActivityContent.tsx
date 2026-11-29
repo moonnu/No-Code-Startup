@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useAuth } from '@/components/auth/AuthContext';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/common/Toast';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { Icon, IconName } from '@/components/common/Icon';
+import { formatEventPeriod } from '@/components/common/EventCard';
 import { Badge } from '@/components/common/Badge';
 import { PriceBadge } from '@/components/common/PriceBadge';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -151,7 +152,7 @@ export function MyActivityContent() {
       });
 
       if (res.ok) {
-        showToast('후기가 수정되었어요! ⭐', 'success');
+        showToast('후기를 수정했어요', 'success');
         setEditingReview(null);
         loadUserData();
       }
@@ -207,281 +208,252 @@ export function MyActivityContent() {
     }
   };
 
+  const studentStatus = profile?.student_verified || 'none';
+  const studentLabel =
+    studentStatus === 'verified' ? '대학생 인증 완료' : studentStatus === 'pending' ? '인증 확인 중' : '대학생 인증하기';
+
+  const tabs: { key: typeof activeTab; label: string; icon: IconName; count?: number }[] = [
+    { key: 'favorites', label: '찜한 행사', icon: 'heart', count: favorites.length },
+    { key: 'reviews', label: '내 후기', icon: 'pencil', count: reviews.length },
+    { key: 'notifications', label: '알림', icon: 'bell' },
+  ];
+
   // 비로그인 상태 화면
   if (!authLoading && !user) {
     return (
-      <div className="flex flex-col flex-1 pb-10">
-        <AppHeader title="내 활동" />
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
-          <div className="w-16 h-16 rounded-3xl bg-indigo-50 flex items-center justify-center text-3xl">
-            🎟️
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-lg font-black text-slate-800">
-              로그인하고 내 활동을 모아보세요
-            </h2>
-            <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-              찜한 무료 행사 목록, 내가 남긴 후기, 대학생 인증 혜택을 한눈에 확인할 수 있어요.
-            </p>
-          </div>
-
+      <div className="flex flex-col flex-1 bg-surface -mb-28 pb-28">
+        <PageTitle />
+        <div className="px-4 space-y-3">
           <button
             type="button"
             onClick={openLoginModal}
-            className="min-h-[46px] px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all active:scale-95"
+            className="w-full flex items-center gap-3 bg-white rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
           >
-            간편 로그인 / 회원가입
+            <span className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-ink-300">
+              <Icon name="user" filled className="w-7 h-7" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-[17px] font-bold text-ink-900">로그인하고 시작하기</span>
+              <span className="block text-[13px] text-ink-500 mt-0.5">카카오·구글로 3초 만에</span>
+            </span>
+            <Icon name="chevron-right" className="w-5 h-5 text-ink-300" />
           </button>
+
+          <div className="bg-white rounded-2xl grid grid-cols-3 py-2">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={openLoginModal}
+                className="flex flex-col items-center gap-1.5 py-3 text-ink-700"
+              >
+                <Icon name={t.icon} className="w-6 h-6" />
+                <span className="text-[13px] font-medium">{t.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-white rounded-2xl p-5">
+            <h2 className="text-[15px] font-bold text-ink-900 mb-3">로그인하면 이런 게 좋아요</h2>
+            <ul className="space-y-2.5 text-[14px] text-ink-700">
+              <li className="flex items-center gap-2.5"><Icon name="heart" className="w-5 h-5 text-rose-500" />마음에 드는 행사를 찜해두고 다시 보기</li>
+              <li className="flex items-center gap-2.5"><Icon name="star" className="w-5 h-5 text-amber-400" />다녀온 행사에 별점·후기 남기기</li>
+              <li className="flex items-center gap-2.5"><Icon name="school" className="w-5 h-5 text-brand-600" />대학생 인증하고 제휴 혜택 받기</li>
+            </ul>
+          </div>
         </div>
       </div>
     );
   }
 
-  // 대학생 인증 상태 배지 렌더러
-  const renderStudentBadge = () => {
-    const status = profile?.student_verified || 'none';
-    if (status === 'verified') {
-      return (
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-          대학생 인증 완료 🎓
-        </span>
-      );
-    }
-    if (status === 'pending') {
-      return (
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-          대학생 인증 대기 중 ⏳
-        </span>
-      );
-    }
-    return (
-      <button
-        type="button"
-        onClick={() => setIsEditProfileOpen(true)}
-        className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors"
-      >
-        대학생 미인증 (인증하기 +)
-      </button>
-    );
-  };
-
   return (
-    <div className="flex flex-col flex-1 pb-10">
-      <AppHeader
-        title="내 활동"
-        rightAction={
-          <button
-            type="button"
-            onClick={signOut}
-            className="text-xs text-slate-500 hover:text-slate-800 p-2 font-medium"
-          >
-            로그아웃
-          </button>
-        }
-      />
+    <div className="flex flex-col flex-1 bg-surface -mb-28 pb-28">
+      <PageTitle />
 
-      <div className="p-4 space-y-4">
+      <div className="px-4 space-y-3">
         {/* 프로필 카드 */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-lg">
-              {profile?.nickname?.[0] || '대'}
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">
-                  {profile?.nickname || '대학생 회원'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsEditProfileOpen(true)}
-                  className="text-slate-400 hover:text-slate-600 text-xs p-0.5"
-                  aria-label="프로필 수정"
-                >
-                  ✏️
-                </button>
-              </div>
-              <div>{renderStudentBadge()}</div>
-            </div>
-          </div>
+        <button
+          type="button"
+          onClick={() => setIsEditProfileOpen(true)}
+          className="w-full flex items-center gap-3 bg-white rounded-2xl p-4 text-left active:scale-[0.99] transition-transform"
+          aria-label="프로필 수정"
+        >
+          <span className="w-14 h-14 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center text-[20px] font-extrabold">
+            {profile?.nickname?.[0] || '대'}
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[17px] font-bold text-ink-900 truncate">
+              {profile?.nickname || '대학생 회원'}
+            </span>
+            <span
+              className={`mt-1 inline-flex items-center gap-1 leading-none px-2 py-1 rounded-full text-[12px] font-bold ${
+                studentStatus === 'verified'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : studentStatus === 'pending'
+                  ? 'bg-amber-50 text-amber-800'
+                  : 'bg-brand-50 text-brand-700'
+              }`}
+            >
+              <Icon name="school" className="w-3.5 h-3.5" />
+              {studentLabel}
+            </span>
+          </span>
+          <Icon name="chevron-right" className="w-5 h-5 text-ink-300" />
+        </button>
+
+        {/* 내 활동 탭 (찜 / 후기 / 알림) */}
+        <div className="bg-white rounded-2xl grid grid-cols-3 p-1.5" role="tablist" aria-label="내 활동">
+          {tabs.map((t) => {
+            const active = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(t.key)}
+                className={`flex flex-col items-center gap-1 py-3 rounded-xl transition-colors ${
+                  active ? 'bg-surface text-ink-900' : 'text-ink-700 hover:bg-surface/60'
+                }`}
+              >
+                <Icon name={t.icon} filled={active && t.icon === 'heart'} className={`w-6 h-6 ${active && t.icon === 'heart' ? 'text-rose-500' : ''}`} />
+                <span className={`text-[13px] ${active ? 'font-bold' : 'font-medium'}`}>
+                  {t.label}
+                  {t.count !== undefined && <span className="ml-0.5 text-ink-500">{t.count}</span>}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* 탭 헤더 */}
-        <div className="flex border-b border-slate-200 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setActiveTab('favorites')}
-            className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-              activeTab === 'favorites'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            찜한 행사 ({favorites.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('reviews')}
-            className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-              activeTab === 'reviews'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            내 후기 ({reviews.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('notifications')}
-            className={`flex-1 py-3 text-center border-b-2 transition-colors ${
-              activeTab === 'notifications'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            알림
-          </button>
-        </div>
-
-        {/* 탭 바디 */}
-        {loadingData ? (
-          <div className="space-y-3 pt-2">
-            <Skeleton className="w-full h-24 rounded-2xl" />
-            <Skeleton className="w-full h-24 rounded-2xl" />
-          </div>
-        ) : activeTab === 'favorites' ? (
-          /* 찜한 행사 탭 */
-          favorites.length === 0 ? (
-            <EmptyState
-              title="찜한 행사가 없어요"
-              description="마음에 드는 무료 행사에 하트를 눌러 모아보세요!"
-              actionLabel="행사 둘러보기"
-              onAction={() => (window.location.href = '/events')}
-            />
-          ) : (
-            <div className="space-y-3">
-              {favorites.map((fav) => {
-                const snap = fav.event_snapshot || {};
-                const imgSrc = normalizeImageUrl(snap.imageUrl) || getDefaultPlaceholderImage(snap.category);
-                return (
-                  <div
-                    key={fav.id}
-                    className="bg-white rounded-2xl p-3 border border-slate-100 shadow-xs flex items-center gap-3 relative group"
-                  >
-                    <Link
-                      href={`/events/${fav.event_id}`}
-                      className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden shrink-0 block"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgSrc}
-                        alt={snap.title || '행사 포스터'}
-                        className="w-full h-full object-cover"
-                      />
-                    </Link>
-
-                    <div className="flex-1 min-w-0 pr-6">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <PriceBadge isFree={snap.isFree} priceType={snap.priceType} />
-                        {snap.category && <Badge variant="indigo">{snap.category}</Badge>}
-                      </div>
-                      <Link href={`/events/${fav.event_id}`}>
-                        <h4 className="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1 hover:text-indigo-600">
-                          {snap.title || '행사 제목 없음'}
-                        </h4>
+        {/* 탭 내용 */}
+        <div className="bg-white rounded-2xl px-4" role="tabpanel">
+          {loadingData ? (
+            <div className="py-4 space-y-3">
+              <Skeleton className="w-full h-20 rounded-xl" />
+              <Skeleton className="w-full h-20 rounded-xl" />
+            </div>
+          ) : activeTab === 'favorites' ? (
+            favorites.length === 0 ? (
+              <EmptyState
+                title="찜한 행사가 없어요"
+                description="마음에 드는 무료 행사에 하트를 눌러 모아보세요."
+                actionLabel="행사 둘러보기"
+                onAction={() => (window.location.href = '/events')}
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {favorites.map((fav) => {
+                  const snap = fav.event_snapshot || {};
+                  const imgSrc = normalizeImageUrl(snap.imageUrl) || getDefaultPlaceholderImage(snap.category);
+                  return (
+                    <li key={fav.id} className="flex items-center gap-3 py-4">
+                      <Link href={`/events/${fav.event_id}`} className="flex flex-1 min-w-0 items-center gap-3">
+                        <span className="w-[72px] h-[72px] rounded-xl bg-surface overflow-hidden shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={imgSrc} alt={snap.title || '행사 포스터'} className="w-full h-full object-cover" />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[15px] font-medium text-ink-900 line-clamp-1">
+                            {snap.title || '행사 제목 없음'}
+                          </span>
+                          <span className="block text-[13px] text-ink-500 line-clamp-1 mt-0.5">
+                            {snap.venue || snap.district || '서울시'} · {formatEventPeriod(snap.startDate, snap.endDate)}
+                          </span>
+                          <span className="flex items-center gap-1.5 mt-1.5">
+                            <PriceBadge isFree={snap.isFree} priceType={snap.priceType} />
+                            {snap.category && <Badge>{snap.category}</Badge>}
+                          </span>
+                        </span>
                       </Link>
-                      <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
-                        📅 {snap.startDate || ''} ~ {snap.endDate || ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
-                        📍 {snap.venue || snap.district || '서울시'}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFavorite(fav.event_id)}
-                      className="absolute top-2 right-2 p-1.5 text-slate-400 hover:text-rose-500 rounded-full"
-                      aria-label="찜 삭제"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        ) : activeTab === 'reviews' ? (
-          /* 내 후기 탭 */
-          reviews.length === 0 ? (
-            <EmptyState
-              title="작성한 후기가 없어요"
-              description="다녀온 무료 행사의 별점과 솔직한 소감을 남겨보세요."
-            />
-          ) : (
-            <div className="space-y-3">
-              {reviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <Link
-                      href={`/events/${rev.event_id}`}
-                      className="text-xs font-bold text-indigo-600 hover:underline line-clamp-1 flex-1 pr-2"
-                    >
-                      {rev.event_snapshot?.title || '행사 보러가기 ↗'}
-                    </Link>
-                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setEditingReview(rev)}
-                        className="text-[11px] text-indigo-600 hover:underline px-1 py-0.5"
+                        onClick={() => handleRemoveFavorite(fav.event_id)}
+                        className="w-11 h-11 flex items-center justify-center text-rose-500 shrink-0"
+                        aria-label="찜 해제"
                       >
-                        수정
+                        <Icon name="heart" filled className="w-6 h-6" />
                       </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteReview(rev.id)}
-                        className="text-[11px] text-rose-500 hover:underline px-1 py-0.5"
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          ) : activeTab === 'reviews' ? (
+            reviews.length === 0 ? (
+              <EmptyState title="작성한 후기가 없어요" description="다녀온 무료 행사의 별점과 소감을 남겨보세요." />
+            ) : (
+              <ul className="divide-y divide-line">
+                {reviews.map((rev) => (
+                  <li key={rev.id} className="py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        href={`/events/${rev.event_id}`}
+                        className="flex-1 min-w-0 text-[15px] font-semibold text-ink-900 line-clamp-1 hover:underline"
                       >
-                        삭제
-                      </button>
+                        {rev.event_snapshot?.title || '행사 보러가기'}
+                      </Link>
+                      <div className="flex items-center shrink-0 -mt-2 -mr-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingReview(rev)}
+                          className="h-9 px-2 text-[13px] text-ink-500 hover:text-ink-900"
+                        >
+                          수정
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReview(rev.id)}
+                          className="h-9 px-2 text-[13px] text-ink-500 hover:text-rose-600"
+                        >
+                          삭제
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-amber-500 text-sm">{'⭐'.repeat(rev.rating)}</span>
-                    <span className="text-[11px] text-slate-400">
+                    <p className="flex items-center gap-1.5 text-[12px] text-ink-500">
+                      <span className="flex text-amber-400" aria-label={`별점 ${rev.rating}점`}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Icon key={i} name="star" filled={i < rev.rating} className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        ))}
+                      </span>
                       {new Date(rev.created_at).toLocaleDateString('ko-KR')}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl">
-                    {rev.content}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )
-        ) : (
-          /* 알림 탭 (준비 중) */
-          <div className="p-8 text-center bg-white rounded-2xl border border-slate-100 space-y-3">
-            <span className="text-3xl">🔔</span>
-            <div className="space-y-1">
-              <div className="flex items-center justify-center gap-1.5">
-                <h3 className="text-sm font-bold text-slate-800">행사 알림 서비스</h3>
-                <Badge variant="amber">준비 중</Badge>
+                    </p>
+                    <p className="mt-2 text-[14px] text-ink-700 leading-relaxed">{rev.content}</p>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <div className="py-10 text-center">
+              <span className="mx-auto w-14 h-14 rounded-full bg-surface flex items-center justify-center text-ink-500">
+                <Icon name="bell" className="w-6 h-6" />
+              </span>
+              <div className="mt-4 flex items-center justify-center gap-1.5">
+                <h3 className="text-[15px] font-bold text-ink-900">행사 알림</h3>
+                <Badge>준비 중</Badge>
               </div>
-              <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
-                찜한 행사의 마감 임박 알림과 내 주변 신규 무료 행사 푸시 알림을 준비하고 있어요.
+              <p className="mt-1 text-[13px] text-ink-500 max-w-xs mx-auto leading-relaxed">
+                찜한 행사 마감 알림과 내 주변 새 무료 행사 알림을 준비하고 있어요.
               </p>
+              {/* TODO(integration): 웹 푸시 알림 및 행사 마감 D-Day 알림 연동 */}
             </div>
-            {/* TODO(integration): 웹 푸시 알림 및 행사 마감 D-Day 알림 연동 */}
-          </div>
-        )}
+          )}
+        </div>
+
+        {/* 설정 목록 */}
+        <div className="bg-white rounded-2xl py-1">
+          <h2 className="px-4 pt-3 pb-1 text-[13px] font-bold text-ink-500">설정</h2>
+          <SettingRow icon="pencil" label="프로필 수정" onClick={() => setIsEditProfileOpen(true)} />
+          <SettingRow
+            icon="school"
+            label="대학생 인증"
+            trailing={studentLabel}
+            onClick={() => setIsEditProfileOpen(true)}
+          />
+          <SettingRow icon="logout" label="로그아웃" onClick={signOut} />
+        </div>
       </div>
+
 
       {/* 프로필 수정 바텀시트 */}
       <BottomSheet
@@ -491,25 +463,25 @@ export function MyActivityContent() {
       >
         <div className="space-y-4 py-2">
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">닉네임</label>
+            <label className="text-[13px] font-bold text-ink-900">닉네임</label>
             <input
               type="text"
               value={editNickname}
               onChange={(e) => setEditNickname(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-indigo-500"
+              className="w-full min-h-[44px] px-3.5 py-2 text-[15px] rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-800">대학교 이메일 (.ac.kr)</label>
+            <label className="text-[13px] font-bold text-ink-900">대학교 이메일 (.ac.kr)</label>
             <input
               type="email"
               value={editEmail}
               onChange={(e) => setEditEmail(e.target.value)}
               placeholder="yourname@univ.ac.kr"
-              className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-indigo-500"
+              className="w-full min-h-[44px] px-3.5 py-2 text-[15px] rounded-xl bg-surface text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[12px] text-ink-500">
               * 학교 이메일 입력 시 대학생 인증 대기 상태로 등록됩니다.
             </p>
           </div>
@@ -519,7 +491,7 @@ export function MyActivityContent() {
               type="button"
               disabled={savingProfile}
               onClick={handleSaveProfile}
-              className="w-full min-h-[46px] rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold text-xs shadow-sm transition-all"
+              className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-ink-300 text-white font-bold text-[16px] transition-all"
             >
               {savingProfile ? '저장 중...' : '저장하기'}
             </button>
@@ -539,5 +511,38 @@ export function MyActivityContent() {
         />
       )}
     </div>
+  );
+}
+
+function PageTitle() {
+  return (
+    <header className="h-16 flex items-center px-5">
+      <h1 className="text-[24px] font-extrabold tracking-tight text-ink-900">내 활동</h1>
+    </header>
+  );
+}
+
+function SettingRow({
+  icon,
+  label,
+  trailing,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  trailing?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-4 h-14 text-left hover:bg-surface/60 transition-colors"
+    >
+      <Icon name={icon} className="w-5 h-5 text-ink-700" />
+      <span className="flex-1 text-[15px] text-ink-900">{label}</span>
+      {trailing && <span className="text-[13px] text-ink-500">{trailing}</span>}
+      <Icon name="chevron-right" className="w-4 h-4 text-ink-300" />
+    </button>
   );
 }

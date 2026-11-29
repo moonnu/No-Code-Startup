@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Icon } from './Icon';
 
 interface ChipProps {
   label: string;
@@ -10,40 +11,45 @@ interface ChipProps {
   className?: string;
 }
 
+/** 필(pill) 모양 칩. 선택 = 진한 남색 배경, 기본 = 연회색 배경 */
 export function Chip({ label, active = false, onClick, onRemove, className = '' }: ChipProps) {
-  return (
-    <span
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all select-none min-h-[36px] ${
-        onClick ? 'cursor-pointer active:scale-95' : ''
-      } ${
-        active
-          ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-100'
-          : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-      } ${className}`}
-    >
+  const style = `inline-flex items-center gap-1 shrink-0 h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors select-none ${
+    active ? 'bg-ink-900 text-white' : 'bg-surface text-ink-700 hover:bg-line'
+  } ${className}`;
+
+  const content = (
+    <>
       <span>{label}</span>
       {onRemove && (
-        <button
-          type="button"
+        <span
+          role="button"
+          tabIndex={0}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
           }}
-          className={`p-0.5 rounded-full hover:bg-black/10 transition-colors -mr-1 ${
-            active ? 'text-white' : 'text-slate-400'
-          }`}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              onRemove();
+            }
+          }}
+          className={`-mr-1.5 p-1 rounded-full ${active ? 'text-white/80 hover:bg-white/15' : 'text-ink-500 hover:bg-black/5'}`}
           aria-label={`${label} 삭제`}
         >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-              clipRule="evenodd"
-            />
-          </svg>
-        </button>
+          <Icon name="x" className="w-3.5 h-3.5" strokeWidth={2.2} />
+        </span>
       )}
-    </span>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-pressed={active} className={`${style} active:scale-95`}>
+        {content}
+      </button>
+    );
+  }
+  return <span className={style}>{content}</span>;
 }

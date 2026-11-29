@@ -29,16 +29,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-[390px] px-4">
+      <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-[390px] px-4">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-2 flex items-center justify-center text-center ${
+            className={`pointer-events-auto px-4 py-2.5 rounded-full text-[13px] font-semibold shadow-lg backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-2 flex items-center justify-center text-center ${
               toast.type === 'error'
                 ? 'bg-rose-900/90 text-white'
                 : toast.type === 'success'
                 ? 'bg-emerald-900/90 text-white'
-                : 'bg-slate-900/90 text-white'
+                : 'bg-ink-900/90 text-white'
             }`}
           >
             {toast.message}

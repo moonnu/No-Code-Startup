@@ -103,37 +103,37 @@ export function OnboardingContent() {
       <div className="p-5 space-y-6 max-w-md mx-auto w-full">
         <div className="text-center space-y-1">
           <span className="text-3xl">🎓</span>
-          <h2 className="text-xl font-black text-slate-900">프로필을 완성해 볼까요?</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-xl font-black text-ink-900">프로필을 완성해 볼까요?</h2>
+          <p className="text-xs text-ink-500">
             닉네임을 설정하고 대학생 인증을 진행하면 더 많은 무료 문화생활을 추천받을 수 있어요.
           </p>
         </div>
 
         {/* 닉네임 입력 */}
-        <div className="space-y-1.5 bg-white p-4 rounded-2xl border border-slate-100 shadow-2xs">
-          <label className="text-xs font-bold text-slate-800 block">닉네임</label>
+        <div className="space-y-1.5 bg-white p-4 rounded-2xl border border-line shadow-2xs">
+          <label className="text-xs font-bold text-ink-900 block">닉네임</label>
           <input
             type="text"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             maxLength={15}
             placeholder="활동할 닉네임을 적어주세요"
-            className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none"
+            className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-line rounded-xl bg-surface focus:bg-white focus:border-brand-500 focus:outline-none"
           />
-          <span className="text-[11px] text-slate-400">최대 15자까지 입력할 수 있어요.</span>
+          <span className="text-[11px] text-ink-500">최대 15자까지 입력할 수 있어요.</span>
         </div>
 
         {/* 대학생 인증 (선택) */}
-        <div className="space-y-2 bg-white p-4 rounded-2xl border border-indigo-100 shadow-2xs">
+        <div className="space-y-2 bg-white p-4 rounded-2xl border border-brand-100 shadow-2xs">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+            <label className="text-xs font-bold text-ink-900 flex items-center gap-1">
               <span>대학교 이메일 인증</span>
-              <span className="text-[10px] text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded font-semibold">
+              <span className="text-[10px] text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded font-semibold">
                 선택
               </span>
             </label>
           </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-[11px] text-ink-500 leading-relaxed">
             학교 웹메일(예: yourname@univ.ac.kr)을 입력하시면 학생 전용 행사 및 혜택 신청이 가능해요.
           </p>
 
@@ -145,14 +145,14 @@ export function OnboardingContent() {
               setEmailError('');
             }}
             placeholder="example@snu.ac.kr"
-            className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none"
+            className="w-full min-h-[44px] px-3.5 py-2 text-xs border border-line rounded-xl bg-surface focus:bg-white focus:border-brand-500 focus:outline-none"
           />
 
           {emailError && (
             <p className="text-xs text-rose-500 font-medium">{emailError}</p>
           )}
 
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-ink-500">
             * 입력 시 인증 대기(pending) 상태로 저장되며, 실제 메일 발송 인증은 서비스 고도화 단계에서 연동됩니다.
           </p>
         </div>
@@ -163,7 +163,7 @@ export function OnboardingContent() {
             type="button"
             disabled={saving}
             onClick={() => handleFinish(false)}
-            className="w-full min-h-[46px] rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-ink-300 text-white font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
           >
             {saving ? '저장하는 중...' : '설정 완료하고 시작하기'}
           </button>
@@ -172,7 +172,7 @@ export function OnboardingContent() {
             type="button"
             disabled={saving}
             onClick={() => handleFinish(true)}
-            className="w-full min-h-[44px] text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors"
+            className="w-full min-h-[44px] text-xs font-semibold text-ink-500 hover:text-ink-700 transition-colors"
           >
             대학생 인증 나중에 하기 →
           </button>

@@ -21,7 +21,7 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-slate-50 text-slate-800">
+      <body className="min-h-full flex flex-col font-sans bg-surface text-ink-900">
         {children}
       </body>
     </html>

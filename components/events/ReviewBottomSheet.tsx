@@ -44,7 +44,7 @@ export function ReviewBottomSheet({
       <form onSubmit={handleSubmit} className="space-y-5 py-2">
         {/* 별점 선택 */}
         <div className="flex flex-col items-center justify-center space-y-2">
-          <span className="text-xs font-semibold text-slate-500">행사는 어떠셨나요?</span>
+          <span className="text-xs font-semibold text-ink-500">행사는 어떠셨나요?</span>
           <div className="flex items-center gap-2">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -58,14 +58,14 @@ export function ReviewBottomSheet({
               </button>
             ))}
           </div>
-          <span className="text-sm font-bold text-indigo-600">{rating}점</span>
+          <span className="text-sm font-bold text-brand-600">{rating}점</span>
         </div>
 
         {/* 한 줄 후기 입력 */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-700">한 줄 후기 (최대 100자)</label>
-            <span className="text-[11px] text-slate-400">{content.length} / 100자</span>
+            <label className="text-xs font-bold text-ink-700">한 줄 후기 (최대 100자)</label>
+            <span className="text-[11px] text-ink-500">{content.length} / 100자</span>
           </div>
           <textarea
             rows={3}
@@ -73,7 +73,7 @@ export function ReviewBottomSheet({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="다녀온 소감이나 팁을 솔직하게 남겨주세요!"
-            className="w-full p-3 text-xs sm:text-sm border border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none resize-none bg-slate-50 focus:bg-white transition-colors"
+            className="w-full p-3 text-xs sm:text-sm border border-line rounded-xl focus:border-brand-500 focus:outline-none resize-none bg-surface focus:bg-white transition-colors"
           />
         </div>
 
@@ -82,7 +82,7 @@ export function ReviewBottomSheet({
           <button
             type="submit"
             disabled={!content.trim()}
-            className="w-full min-h-[46px] rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98]"
+            className="w-full min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-ink-300 text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98]"
           >
             {isEditing ? '수정 완료' : '후기 등록하기'}
           </button>

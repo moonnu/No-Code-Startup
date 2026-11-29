@@ -1,17 +1,53 @@
 @import "tailwindcss";
 
+/*
+ * 오늘뭐해 디자인 토큰
+ * - 브랜드 색은 한 가지(블루바이올렛)만 쓰고, 나머지는 무채색으로 정리한다.
+ * - "무료"는 초록, "요금 미확인"은 회색 배지.
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #ffffff;
+  --foreground: #1a1c20;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c5caff;
+  --color-brand-500: #5b5ff0;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+
+  --color-ink-900: #1a1c20;
+  --color-ink-700: #4d5159;
+  --color-ink-500: #868b94;
+  --color-ink-300: #c4c8ce;
+  --color-line: #eaebee;
+  --color-surface: #f3f4f6;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 가로 스크롤 영역 스크롤바 숨김 */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* 하단 고정 요소가 아이폰 홈 인디케이터에 가리지 않도록 */
+.pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }

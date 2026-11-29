@@ -1,14 +1,81 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { RecommendEvent, WeatherInfo } from '@/lib/types';
+import { Event, RecommendEvent, WeatherInfo } from '@/lib/types';
 import { EventCard } from '@/components/common/EventCard';
-import { EventCardSkeleton } from '@/components/common/Skeleton';
+import { EventCardSkeleton, FeaturedCardSkeleton, Skeleton } from '@/components/common/Skeleton';
 import { ErrorState } from '@/components/common/ErrorState';
 import { EmptyState } from '@/components/common/EmptyState';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { Icon, IconName } from '@/components/common/Icon';
+import { HeaderIconButton } from '@/components/layout/AppHeader';
+
+/** YYYY-MM-DD (로컬 기준) */
+function ymd(d: Date) {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** 이번 주말(토~일) 범위. 일요일이면 오늘 하루 */
+function weekendRange() {
+  const now = new Date();
+  const dow = now.getDay();
+  if (dow === 0) return { start: ymd(now), end: ymd(now) };
+  const sat = new Date(now);
+  sat.setDate(now.getDate() + ((6 - dow + 7) % 7));
+  const sun = new Date(sat);
+  sun.setDate(sat.getDate() + 1);
+  return { start: ymd(sat), end: ymd(sun) };
+}
+
+interface Shortcut {
+  label: string;
+  emoji: string;
+  tint: string;
+  href: string;
+}
+
+function buildShortcuts(): Shortcut[] {
+  const wk = weekendRange();
+  return [
+    { label: '전시', emoji: '🖼️', tint: 'bg-sky-50', href: '/events?category=전시' },
+    { label: '공연', emoji: '🎭', tint: 'bg-rose-50', href: '/events?category=공연' },
+    { label: '축제', emoji: '🎉', tint: 'bg-amber-50', href: '/events?category=축제' },
+    { label: '교육', emoji: '📚', tint: 'bg-emerald-50', href: '/events?category=교육' },
+    { label: '체험', emoji: '🎨', tint: 'bg-violet-50', href: '/events?category=체험' },
+    { label: '이번 주말', emoji: '🗓️', tint: 'bg-orange-50', href: `/events?startDate=${wk.start}&endDate=${wk.end}` },
+    { label: '주변 지도', emoji: '📍', tint: 'bg-teal-50', href: '/map' },
+    { label: '전체보기', emoji: '', tint: 'bg-surface', href: '/events' },
+  ];
+}
+
+function weatherView(weather: WeatherInfo | null): { icon: IconName; tip: string } {
+  if (!weather) return { icon: 'sun', tip: '오늘도 무료 문화생활 어때요?' };
+  if (weather.pty === 3) return { icon: 'snow', tip: '눈 오는 날엔 실내 전시 추천' };
+  if (weather.isRainOrSnow || weather.pty > 0) return { icon: 'rain', tip: '비 오는 날엔 실내 전시 추천' };
+  if (weather.isCold) return { icon: 'cloud', tip: '쌀쌀해요, 따뜻한 실내로' };
+  if (/흐림|구름/.test(weather.skyText)) return { icon: 'cloud', tip: '나들이하기 괜찮은 날' };
+  return { icon: 'sun', tip: '야외 행사 즐기기 좋은 날' };
+}
+
+function SectionTitle({ title, sub, href }: { title: string; sub?: string; href?: string }) {
+  return (
+    <div className="flex items-end justify-between px-5 mb-3">
+      <div>
+        <h2 className="text-[19px] font-bold tracking-tight text-ink-900">{title}</h2>
+        {sub && <p className="text-[13px] text-ink-500 mt-0.5">{sub}</p>}
+      </div>
+      {href && (
+        <Link href={href} className="flex items-center text-[13px] font-medium text-ink-500 hover:text-ink-900 h-11 -mr-1 pl-3">
+          더보기
+          <Icon name="chevron-right" className="w-4 h-4" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export function HomeContent() {
   const { lat, lng, isFallback, fallbackReason, loading: geoLoading, retry: retryGeo } = useGeolocation();
@@ -20,36 +87,35 @@ export function HomeContent() {
   const [recLoading, setRecLoading] = useState(true);
   const [recError, setRecError] = useState<string | null>(null);
 
-  // 날씨 호출 (실패해도 에러화면 띄우지 않고 추천만 보여줌)
+  const [nearbyEvents, setNearbyEvents] = useState<Event[]>([]);
+  const [nearbyLoading, setNearbyLoading] = useState(true);
+
+  const [shortcuts] = useState(buildShortcuts);
+
+  // 날씨 (실패해도 화면은 그대로)
   useEffect(() => {
+    if (geoLoading) return;
     let ignore = false;
-    async function fetchWeather() {
+    (async () => {
       setWeatherLoading(true);
       try {
         const res = await fetch(`/api/weather?lat=${lat}&lng=${lng}`);
         if (!res.ok) throw new Error('날씨 조회 실패');
         const data = await res.json();
-        if (!ignore) {
-          setWeather(data);
-        }
+        if (!ignore) setWeather(data);
       } catch (err) {
         console.warn('Weather fetch warning:', err);
       } finally {
         if (!ignore) setWeatherLoading(false);
       }
-    }
-
-    if (!geoLoading) {
-      fetchWeather();
-    }
-
+    })();
     return () => {
       ignore = true;
     };
   }, [lat, lng, geoLoading]);
 
-  // 추천 행사 호출
-  const fetchRecommend = async () => {
+  // 추천 행사 3개
+  const fetchRecommend = useCallback(async () => {
     setRecLoading(true);
     setRecError(null);
     try {
@@ -58,174 +124,186 @@ export function HomeContent() {
       const data = await res.json();
       setRecommendedEvents(data.events || []);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '일시적인 오류가 발생했습니다.';
-      setRecError(msg);
+      setRecError(err instanceof Error ? err.message : '일시적인 오류가 발생했습니다.');
     } finally {
       setRecLoading(false);
     }
-  };
+  }, [lat, lng]);
 
   useEffect(() => {
-    if (!geoLoading) {
-      fetchRecommend();
-    }
+    if (!geoLoading) fetchRecommend();
+  }, [geoLoading, fetchRecommend]);
+
+  // 가까운 무료 행사 (실패 시 섹션만 숨김)
+  useEffect(() => {
+    if (geoLoading) return;
+    let ignore = false;
+    (async () => {
+      setNearbyLoading(true);
+      try {
+        const res = await fetch(`/api/events?sort=distance&free=true&limit=5&page=1&lat=${lat}&lng=${lng}`);
+        if (!res.ok) throw new Error('주변 행사 조회 실패');
+        const data = await res.json();
+        if (!ignore) setNearbyEvents(data.items || []);
+      } catch (err) {
+        console.warn('Nearby events warning:', err);
+        if (!ignore) setNearbyEvents([]);
+      } finally {
+        if (!ignore) setNearbyLoading(false);
+      }
+    })();
+    return () => {
+      ignore = true;
+    };
   }, [lat, lng, geoLoading]);
 
-  // 날씨별 아이콘 및 추천 한마디
-  const getWeatherCommentary = () => {
-    if (!weather) {
-      return {
-        text: '오늘 뭐 할지 고민될 땐 무료 문화생활!',
-        icon: '✨',
-      };
-    }
-
-    if (weather.isRainOrSnow || weather.pty > 0) {
-      return {
-        text: '비나 눈이 와요. 실내 전시나 박물관을 추천해요 🏛️',
-        icon: '☔',
-      };
-    }
-    if (weather.isCold) {
-      return {
-        text: '날씨가 쌀쌀해요. 따뜻한 실내 문화공간 어때요? 🧣',
-        icon: '❄️',
-      };
-    }
-    return {
-      text: '문화생활 즐기기 좋은 날씨예요! 🌿',
-      icon: '☀️',
-    };
-  };
-
-  const weatherComment = getWeatherCommentary();
+  const wv = weatherView(weather);
+  const recommendIds = new Set(recommendedEvents.slice(0, 3).map((e) => e.id));
+  const nearbyList = nearbyEvents.filter((e) => !recommendIds.has(e.id)).slice(0, 4);
 
   return (
-    <div className="flex flex-col flex-1 pb-6">
-      <AppHeader />
-
-      <div className="px-4 pt-3 pb-2 space-y-3">
-        {/* 날씨 배너 */}
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-700 text-white p-4 rounded-2xl shadow-sm relative overflow-hidden">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-indigo-100 uppercase tracking-wider">
-              오늘의 날씨 & 큐레이션
-            </span>
-            <span className="text-xl">{weatherComment.icon}</span>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-lg font-black tracking-tight flex items-center gap-2">
-              {weatherLoading ? (
-                <span className="text-sm font-normal text-indigo-200">날씨 확인 중...</span>
-              ) : weather ? (
-                <span>
-                  지금 서울 {Math.round(weather.temp)}℃ · {weather.skyText}
-                </span>
-              ) : (
-                <span>지금 서울</span>
-              )}
-            </div>
-            <p className="text-xs text-indigo-100 font-medium">
-              {weatherComment.text}
-            </p>
-          </div>
-        </div>
-
-        {/* 위치 권한/폴백 배너 */}
-        {isFallback && (
-          <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3 flex items-start justify-between gap-2 text-xs">
-            <div className="flex items-start gap-2">
-              <span className="text-amber-600 mt-0.5">📍</span>
-              <div>
-                <p className="font-semibold text-amber-900">
-                  {fallbackReason || '위치를 켜면 더 정확해요'}
-                </p>
-                <p className="text-amber-700 text-[11px] mt-0.5">
-                  내 위치를 허용하면 가장 가까운 행사를 먼저 보여드려요.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={retryGeo}
-              className="text-[11px] font-bold text-amber-800 bg-amber-200/60 hover:bg-amber-200 px-2.5 py-1.5 rounded-lg shrink-0 transition-colors"
-            >
-              위치 켜기
-            </button>
-          </div>
-        )}
-
-        {/* 직접 검색하기 바로가기 CTA 버튼 */}
-        <Link
-          href="/events"
-          className="flex items-center justify-between bg-white border border-slate-200 hover:border-indigo-400 p-3.5 rounded-2xl shadow-xs text-slate-700 hover:text-indigo-600 transition-all min-h-[50px] group"
+    <div className="flex flex-col flex-1">
+      {/* 헤더: 기준 위치 + 아이콘 */}
+      <header className="sticky top-0 z-40 bg-white flex items-center justify-between h-14 pl-4 pr-2">
+        <button
+          type="button"
+          onClick={isFallback ? retryGeo : undefined}
+          className="flex items-center gap-1.5 min-h-11 min-w-0"
+          aria-label={isFallback ? '내 위치 켜기' : '현재 기준 위치'}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="text-indigo-600 text-lg">🔍</span>
-            <span className="text-sm font-bold text-slate-800 group-hover:text-indigo-600">
-              어떤 무료 행사를 찾고 계신가요?
-            </span>
-          </div>
-          <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
-            직접 검색
+          <Icon name="map" filled className="w-5 h-5 text-ink-900 shrink-0" />
+          <span className="text-[20px] font-extrabold tracking-tight text-ink-900">
+            {geoLoading ? '위치 확인 중' : isFallback ? '서울시청' : '내 주변'}
           </span>
-        </Link>
+          <span className="text-[20px] font-bold tracking-tight text-ink-300">근처</span>
+        </button>
+        <div className="flex items-center">
+          <HeaderIconButton label="행사 검색" href="/events">
+            <Icon name="search" className="w-6 h-6" />
+          </HeaderIconButton>
+          <HeaderIconButton label="내 활동" href="/me">
+            <Icon name="bell" className="w-6 h-6" />
+          </HeaderIconButton>
+        </div>
+      </header>
+
+      {/* 날씨 필 */}
+      <div className="px-4 pt-1 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="inline-flex items-center gap-2 h-10 pl-3 pr-4 rounded-full bg-surface shrink-0">
+          <Icon name={wv.icon} className="w-5 h-5 text-sky-500" />
+          {weatherLoading ? (
+            <Skeleton className="w-24 h-4 rounded-md bg-line" />
+          ) : (
+            <>
+              {weather && (
+                <span className="text-[14px] font-bold text-ink-900">
+                  {Math.round(weather.temp)}° {weather.skyText}
+                </span>
+              )}
+              <span className="text-[13px] text-ink-700">{wv.tip}</span>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* 오늘의 추천 행사 3개 섹션 */}
-      <section className="px-4 mt-3 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <span>오늘의 추천 행사</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">
-                TOP 3
-              </span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              현재 위치와 날씨를 종합 분석해 골랐어요
-            </p>
-          </div>
-          <Link
-            href="/events"
-            className="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors p-1"
+      {/* 위치 권한 안내 (조용한 한 줄) */}
+      {isFallback && !geoLoading && (
+        <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl bg-brand-50 pl-4 pr-1.5 py-1.5">
+          <p className="text-[13px] text-brand-700 font-medium line-clamp-1">
+            {fallbackReason || '위치를 켜면 더 정확해요'}
+          </p>
+          <button
+            type="button"
+            onClick={retryGeo}
+            className="shrink-0 h-9 px-3 rounded-lg bg-white text-[13px] font-bold text-brand-700"
           >
-            전체보기 →
-          </Link>
+            위치 켜기
+          </button>
         </div>
+      )}
+
+      {/* 바로가기 그리드 */}
+      <nav aria-label="분야별 바로가기" className="grid grid-cols-4 gap-y-4 px-3 pt-6 pb-2">
+        {shortcuts.map((s) => (
+          <Link key={s.label} href={s.href} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
+            <span className={`w-14 h-14 rounded-2xl flex items-center justify-center text-[28px] ${s.tint}`}>
+              {s.emoji ? (
+                <span aria-hidden>{s.emoji}</span>
+              ) : (
+                <Icon name="list" className="w-6 h-6 text-ink-700" />
+              )}
+            </span>
+            <span className="text-[13px] font-medium text-ink-900">{s.label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="h-2 bg-surface mt-4" />
+
+      {/* 오늘의 추천 3개 */}
+      <section className="pt-6">
+        <SectionTitle title="오늘의 추천" sub="위치·날씨를 보고 골랐어요" href="/events" />
 
         {recLoading ? (
-          <div className="space-y-3">
-            <EventCardSkeleton />
-            <EventCardSkeleton />
-            <EventCardSkeleton />
+          <div className="flex gap-3 px-5 overflow-hidden">
+            <FeaturedCardSkeleton />
+            <FeaturedCardSkeleton />
           </div>
         ) : recError ? (
-          <ErrorState
-            title="추천 행사를 불러오지 못했어요"
-            message={recError}
-            onRetry={fetchRecommend}
-          />
+          <ErrorState title="추천 행사를 불러오지 못했어요" message={recError} onRetry={fetchRecommend} />
         ) : recommendedEvents.length === 0 ? (
           <EmptyState
             title="오늘 진행 중인 추천 행사가 없어요"
-            description="직접 검색에서 다른 날짜나 분야의 행사를 찾아보세요."
+            description="행사 찾기에서 다른 날짜나 분야를 찾아보세요."
             actionLabel="행사 직접 찾기"
             onAction={() => (window.location.href = '/events')}
           />
         ) : (
-          <div className="space-y-3">
+          <div className="flex gap-3 px-5 scroll-px-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1">
             {recommendedEvents.slice(0, 3).map((event) => (
               <EventCard
                 key={event.id}
                 event={event}
-                showRecommendReason={true}
+                variant="featured"
+                className="w-[264px] shrink-0 snap-start"
               />
             ))}
           </div>
         )}
       </section>
+
+      {/* 가까운 무료 행사 */}
+      {(nearbyLoading || nearbyList.length > 0) && (
+        <section className="pt-9">
+          <SectionTitle
+            title={isFallback ? '시청 근처 무료 행사' : '가까운 무료 행사'}
+            href="/events?sort=distance"
+          />
+          <div className="px-5 divide-y divide-line">
+            {nearbyLoading ? (
+              <>
+                <EventCardSkeleton />
+                <EventCardSkeleton />
+              </>
+            ) : (
+              nearbyList.map((event) => <EventCard key={event.id} event={event} showRecommendReason={false} />)
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 플로팅 버튼: 행사 찾기 */}
+      <div className="fixed bottom-[96px] left-0 right-0 z-30 flex justify-center pointer-events-none">
+        <div className="w-full max-w-[430px] flex justify-end px-4">
+          <Link
+            href="/events"
+            className="pointer-events-auto inline-flex items-center gap-1.5 h-12 pl-4 pr-5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[15px] font-bold shadow-[0_6px_16px_rgba(79,70,229,0.35)] active:scale-95 transition-transform"
+          >
+            <Icon name="search" className="w-5 h-5" strokeWidth={2.2} />
+            행사 찾기
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

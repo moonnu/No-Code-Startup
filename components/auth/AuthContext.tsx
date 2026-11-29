@@ -187,10 +187,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       >
         <div className="space-y-4 py-2">
           <div className="text-center space-y-1">
-            <p className="text-sm font-bold text-slate-800">
+            <p className="text-sm font-bold text-ink-900">
               로그인하고 모든 혜택을 누려보세요!
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               찜하기, 후기 작성, 대학생 인증 혜택을 이용하실 수 있어요.
             </p>
           </div>
@@ -218,7 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => handleOAuthLogin('google')}
-              className="w-full min-h-[48px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
+              className="w-full min-h-[48px] bg-white hover:bg-surface text-ink-700 border border-line font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -242,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             </button>
           </div>
 
-          <p className="text-[11px] text-slate-400 text-center pt-2">
+          <p className="text-[11px] text-ink-500 text-center pt-2">
             로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의하게 됩니다.
           </p>
         </div>

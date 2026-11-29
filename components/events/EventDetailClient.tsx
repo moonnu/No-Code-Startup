@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { Event, NearbyPlace, WeatherInfo } from '@/lib/types';
 import { PriceBadge } from '@/components/common/PriceBadge';
 import { Badge } from '@/components/common/Badge';
 import { EventMap } from '@/components/map/EventMap';
-import { EventCard } from '@/components/common/EventCard';
+import { EventCard, formatEventPeriod, daysLeft } from '@/components/common/EventCard';
+import { Icon, IconName } from '@/components/common/Icon';
 import { Skeleton } from '@/components/common/Skeleton';
 import { useToast } from '@/components/common/Toast';
 import { useAuth } from '@/components/auth/AuthContext';
 import { ReviewBottomSheet } from './ReviewBottomSheet';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
 
 interface ReviewItem {
   id: string;
@@ -181,7 +181,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         });
 
         if (!res.ok) throw new Error('찜 상태 업데이트 실패');
-        showToast(nextState ? '관심 행사에 저장되었어요! ❤️' : '찜 목록에서 삭제되었어요', 'success');
+        showToast(nextState ? '찜 목록에 저장했어요' : '찜 목록에서 삭제되었어요', 'success');
       } catch {
         setIsFavorite(!nextState); // 롤백
         showToast('찜 처리에 실패했어요. 다시 시도해 주세요', 'error');
@@ -196,7 +196,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     try {
       if (typeof window !== 'undefined') {
         await navigator.clipboard.writeText(window.location.href);
-        showToast('공유 링크가 복사됐어요! 📋', 'success');
+        showToast('링크를 복사했어요', 'success');
       }
     } catch {
       showToast('링크 복사에 실패했어요', 'error');
@@ -228,7 +228,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         });
 
         if (!res.ok) throw new Error('후기 저장 실패');
-        showToast('후기가 등록되었어요! ⭐', 'success');
+        showToast('후기를 등록했어요', 'success');
         loadFavoritesAndReviews();
       } catch {
         showToast('후기 등록에 실패했어요', 'error');
@@ -272,361 +272,348 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
-  return (
-    <div className="flex flex-col flex-1 pb-24">
-      <AppHeader
-        showBack={true}
-        title={event.title}
-        rightAction={
-          <button
-            type="button"
-            onClick={handleShare}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-700 hover:text-indigo-600"
-            aria-label="공유하기"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-          </button>
-        }
-      />
+  const period = formatEventPeriod(event.startDate, event.endDate);
+  const left = daysLeft(event.endDate);
+  const openReview = () =>
+    requireAuth(() => setIsReviewSheetOpen(true), { actionName: 'review', eventId: event.id });
 
-      {/* 대표 이미지 */}
-      <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+  const infoRows: { icon: IconName; label: string; value: React.ReactNode }[] = [
+    { icon: 'calendar', label: '기간', value: dateText },
+    { icon: 'pin', label: '장소', value: [event.district, event.venue].filter(Boolean).join(' · ') || '상세 장소 미지정' },
+    { icon: 'people', label: '대상', value: event.targetAge || '누구나' },
+    {
+      icon: 'ticket',
+      label: '요금',
+      value: (
+        <span className={event.isFree || event.priceType === 'free' ? 'text-emerald-700 font-semibold' : ''}>
+          {event.priceText || (event.isFree ? '무료' : '요금 미확인')}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col flex-1 pb-28">
+      {/* 대표 이미지 + 겹친 헤더 */}
+      <div className="relative w-full aspect-square bg-surface overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imgSrc}
-          alt={event.title}
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-          <PriceBadge priceType={event.priceType} isFree={event.isFree} priceText={event.priceText} />
-          <Badge variant="indigo">{event.category}</Badge>
+        <img src={imgSrc} alt={event.title} onError={() => setImgError(true)} className="w-full h-full object-cover" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 top-0">
+          <AppHeader
+            showBack
+            transparent
+            rightAction={
+              <>
+                <HeaderIconButton label="홈으로" href="/" overlay>
+                  <Icon name="home" className="w-6 h-6" />
+                </HeaderIconButton>
+                <HeaderIconButton label="공유하기" onClick={handleShare} overlay>
+                  <Icon name="share" className="w-6 h-6" />
+                </HeaderIconButton>
+              </>
+            }
+          />
         </div>
       </div>
 
-      <div className="p-4 space-y-6">
-        {/* 기본 행사 정보 */}
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs text-indigo-600 font-semibold">
-            <span>📍 {event.district || '서울시'}</span>
-            {avgRating && <span>• ⭐ {avgRating} ({reviews.length})</span>}
-          </div>
+      {/* 신청 안내 띠 */}
+      {event.reservationUrl && (
+        <a
+          href={event.reservationUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="flex items-center justify-between gap-2 px-5 h-12 bg-brand-50 text-brand-700 text-[14px] font-semibold"
+        >
+          <span className="flex items-center gap-2">
+            <Icon name="ticket" className="w-5 h-5" />
+            미리 신청하면 바로 입장할 수 있어요
+          </span>
+          <Icon name="chevron-right" className="w-5 h-5" />
+        </a>
+      )}
 
-          <h1 className="text-xl font-black text-slate-900 leading-snug">
-            {event.title}
-          </h1>
+      {/* 기본 정보 */}
+      <section className="px-5 pt-5 pb-6">
+        <div className="flex items-center gap-1.5 mb-2.5">
+          <PriceBadge priceType={event.priceType} isFree={event.isFree} priceText={event.priceText} />
+          <Badge>{event.category}</Badge>
+          {left !== null && left >= 0 && left <= 7 && (
+            <Badge variant="rose">{left === 0 ? '오늘 마감' : `D-${left}`}</Badge>
+          )}
+        </div>
+        <h1 className="text-[22px] font-bold leading-snug tracking-tight text-ink-900">{event.title}</h1>
+        <p className="mt-1.5 text-[14px] text-ink-500">
+          {event.district || '서울시'} · {period}
+          {avgRating && (
+            <span className="ml-1 inline-flex items-center gap-0.5 text-ink-900 font-semibold">
+              · <Icon name="star" filled className="w-3.5 h-3.5 text-amber-400" /> {avgRating}
+              <span className="text-ink-500 font-normal">({reviews.length})</span>
+            </span>
+          )}
+        </p>
 
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 space-y-2 text-xs text-slate-600">
-            <div className="flex items-start gap-2">
-              <span className="text-slate-400 shrink-0 font-medium w-16">기간</span>
-              <span className="font-semibold text-slate-800">{dateText}</span>
+        <dl className="mt-5 space-y-3">
+          {infoRows.map((row) => (
+            <div key={row.label} className="flex items-start gap-3 text-[15px]">
+              <dt className="flex items-center gap-1.5 w-16 shrink-0 text-ink-500">
+                <Icon name={row.icon} className="w-[18px] h-[18px]" />
+                {row.label}
+              </dt>
+              <dd className="flex-1 text-ink-900 break-keep">{row.value}</dd>
             </div>
-            <div className="flex items-start gap-2">
-              <span className="text-slate-400 shrink-0 font-medium w-16">장소</span>
-              <span className="font-semibold text-slate-800">{event.venue || '상세 장소 미지정'}</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <span className="text-slate-400 shrink-0 font-medium w-16">관람 대상</span>
-              <span>{event.targetAge || '누구나'}</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <span className="text-slate-400 shrink-0 font-medium w-16">이용 요금</span>
-              <span className="font-semibold text-emerald-700">
-                {event.priceText || (event.isFree ? '무료' : '요금 미확인')}
-              </span>
-            </div>
-            {event.originalUrl && (
-              <div className="flex items-start gap-2 pt-1 border-t border-slate-200/60">
-                <span className="text-slate-400 shrink-0 font-medium w-16">원문 안내</span>
-                <a
-                  href={event.originalUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="text-indigo-600 hover:underline flex items-center gap-1 font-medium"
-                >
-                  공식 홈페이지 바로가기 ↗
-                </a>
-              </div>
-            )}
-          </div>
-        </section>
+          ))}
+        </dl>
 
-        {/* 상세 설명 */}
-        {event.description && (
-          <section className="space-y-2">
-            <h2 className="text-sm font-bold text-slate-800">행사 소개</h2>
-            <div className="text-xs text-slate-600 leading-relaxed whitespace-pre-line bg-white p-4 rounded-2xl border border-slate-100">
-              {event.description}
-            </div>
+        {event.originalUrl && (
+          <a
+            href={event.originalUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="mt-5 flex items-center justify-center gap-1 h-11 rounded-xl border border-line text-[14px] font-semibold text-ink-700 hover:bg-surface"
+          >
+            공식 안내 페이지 보기
+            <Icon name="external" className="w-4 h-4" />
+          </a>
+        )}
+      </section>
+
+      {event.description && (
+        <>
+          <Divider />
+          <section className="px-5 py-6">
+            <SectionHeading title="행사 소개" />
+            <p className="text-[15px] text-ink-700 leading-relaxed whitespace-pre-line">{event.description}</p>
           </section>
+        </>
+      )}
+
+      <Divider />
+
+      {/* 위치 + 날씨 */}
+      <section className="px-5 py-6">
+        <SectionHeading title="위치" />
+        <div className="w-full h-44 rounded-2xl overflow-hidden bg-surface">
+          <EventMap
+            events={[event]}
+            center={{ lat: event.lat, lng: event.lng }}
+            zoom={15}
+            selectedEventId={event.id}
+            className="w-full h-full"
+          />
+        </div>
+        <p className="mt-3 text-[14px] text-ink-700">{event.venue || event.district || '서울시'}</p>
+        <div className="mt-3 inline-flex items-center gap-2 h-9 px-3 rounded-full bg-surface text-[13px]">
+          <Icon name={weather?.isRainOrSnow ? 'rain' : 'sun'} className="w-4 h-4 text-sky-500" />
+          {weatherLoading ? (
+            <span className="text-ink-500">현장 날씨 확인 중</span>
+          ) : weather ? (
+            <span className="text-ink-900 font-medium">
+              현장 {Math.round(weather.temp)}° {weather.skyText}
+              {weather.isRainOrSnow && ' · 우산 챙기세요'}
+            </span>
+          ) : (
+            <span className="text-ink-500">날씨 정보 없음</span>
+          )}
+        </div>
+      </section>
+
+      <Divider />
+
+      {/* 혼잡도 (준비 중) */}
+      <section className="px-5 py-6">
+        <SectionHeading title="장소 혼잡도" badge="준비 중" />
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-4">
+          <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-ink-500 shrink-0">
+            <Icon name="people" className="w-5 h-5" />
+          </span>
+          <p className="text-[13px] text-ink-500 leading-relaxed">
+            서울시 실시간 인구 데이터를 연결하고 있어요. 한산한 시간대를 곧 알려드릴게요.
+          </p>
+        </div>
+        {/* TODO(integration): 서울시 실시간 인구혼잡도 API 연동 지점 */}
+      </section>
+
+      <Divider />
+
+      {/* 주변 카페·식당 + 쿠폰 */}
+      <section className="py-6">
+        <div className="px-5">
+          <SectionHeading title="근처 갈만한 곳" sub="반경 1.5km 카페·식당" badge="제휴 쿠폰 준비 중" />
+        </div>
+        {/* TODO(integration): 대학생 제휴 할인 쿠폰 및 바우처 시스템 연동 지점 */}
+        {nearbyLoading ? (
+          <div className="flex gap-3 px-5 overflow-hidden">
+            <Skeleton className="w-36 h-36 rounded-xl shrink-0" />
+            <Skeleton className="w-36 h-36 rounded-xl shrink-0" />
+          </div>
+        ) : nearbyPlaces.length === 0 ? (
+          <p className="mx-5 rounded-xl bg-surface py-6 text-center text-[13px] text-ink-500">
+            반경 1.5km 안에 등록된 장소가 없어요
+          </p>
+        ) : (
+          <div className="flex gap-3 px-5 overflow-x-auto scrollbar-none">
+            {nearbyPlaces.slice(0, 6).map((place) => (
+              <div key={place.id} className="w-36 shrink-0">
+                <div className="relative w-36 h-36 rounded-xl overflow-hidden bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={normalizeImageUrl(place.imageUrl) || getDefaultPlaceholderImage(place.category)}
+                    alt={place.title}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-0.5 leading-none px-1.5 py-1 rounded-[5px] bg-white/95 text-[11px] font-bold text-ink-500">
+                    <Icon name="gift" className="w-3 h-3" />
+                    쿠폰 준비 중
+                  </span>
+                </div>
+                <h3 className="mt-2 text-[14px] font-semibold text-ink-900 line-clamp-1">{place.title}</h3>
+                <p className="text-[12px] text-ink-500 line-clamp-1">
+                  {place.distance ? `${place.distance.toFixed(1)}km · ` : ''}
+                  {place.address}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <Divider />
+
+      {/* 후기 */}
+      <section className="px-5 py-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[18px] font-bold text-ink-900">
+            방문 후기 <span className="text-ink-500 font-semibold">{reviews.length}</span>
+          </h2>
+          <button
+            type="button"
+            onClick={openReview}
+            className="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-surface text-[13px] font-semibold text-ink-900 hover:bg-line"
+          >
+            <Icon name="pencil" className="w-4 h-4" />
+            {myReview ? '내 후기 수정' : '후기 쓰기'}
+          </button>
+        </div>
+
+        {reviews.length > 0 && (
+          <div className="flex items-center gap-3 mb-2 text-[13px]">
+            {(['latest', 'rating'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setReviewSort(key)}
+                aria-pressed={reviewSort === key}
+                className={`h-9 ${reviewSort === key ? 'font-bold text-ink-900' : 'text-ink-500'}`}
+              >
+                {key === 'latest' ? '최신순' : '별점순'}
+              </button>
+            ))}
+          </div>
         )}
 
-        {/* 미니맵 및 실시간 날씨 */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800">개최 위치 & 날씨</h2>
-            {event.lat > 0 && (
-              <span className="text-[11px] text-slate-400 font-medium">
-                {event.lat.toFixed(4)}, {event.lng.toFixed(4)}
-              </span>
-            )}
+        {reviews.length === 0 ? (
+          <div className="rounded-2xl bg-surface py-8 text-center">
+            <p className="text-[14px] text-ink-500">아직 후기가 없어요</p>
+            <p className="text-[14px] font-semibold text-ink-900 mt-0.5">다녀왔다면 첫 후기를 남겨주세요</p>
           </div>
-
-          {/* 지도 컴포넌트 */}
-          <div className="w-full h-48 rounded-2xl overflow-hidden border border-slate-100 shadow-xs">
-            <EventMap
-              events={[event]}
-              center={{ lat: event.lat, lng: event.lng }}
-              zoom={15}
-              selectedEventId={event.id}
-              className="w-full h-full"
-            />
-          </div>
-
-          {/* 실시간 날씨 위젯 */}
-          <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-lg">🌤️</span>
-              <div>
-                <span className="font-bold text-slate-800">현장 날씨 예보: </span>
-                {weatherLoading ? (
-                  <span className="text-slate-400">날씨 불러오는 중...</span>
-                ) : weather ? (
-                  <span className="text-slate-700 font-medium">
-                    {Math.round(weather.temp)}℃ ({weather.skyText})
-                    {weather.isRainOrSnow && ' · 비/눈 예보 ☔'}
-                  </span>
-                ) : (
-                  <span className="text-slate-400">날씨 정보 없음</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 장소 혼잡도 (준비 중 라벨 + TODO integration) */}
-        <section className="p-4 bg-white rounded-2xl border border-slate-100 space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <span>📊 장소 혼잡도 분석</span>
-            </h2>
-            <Badge variant="amber">준비 중</Badge>
-          </div>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            서울시 실시간 도시데이터(인구혼잡도) 연동을 준비하고 있어요.
-            쾌적하게 방문할 수 있는 시간대를 곧 추천해 드릴게요!
-          </p>
-          {/* TODO(integration): 서울시 실시간 인구혼잡도 API 연동 지점 */}
-        </section>
-
-        {/* 주변 카페·식당 및 제휴 쿠폰 영역 */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-800">행사 주변 갈만한 곳</h2>
-              <p className="text-[11px] text-slate-400">반경 1.5km 이내 맛집·카페</p>
-            </div>
-            <Badge variant="amber">제휴 쿠폰 준비 중</Badge>
-          </div>
-
-          {/* TODO(integration): 대학생 제휴 할인 쿠폰 및 바우처 시스템 연동 지점 */}
-          {nearbyLoading ? (
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
-              <Skeleton className="w-36 h-28 rounded-xl shrink-0" />
-              <Skeleton className="w-36 h-28 rounded-xl shrink-0" />
-            </div>
-          ) : nearbyPlaces.length === 0 ? (
-            <div className="text-center p-4 bg-slate-50 rounded-xl text-xs text-slate-400">
-              반경 1.5km 내 등록된 주변 장소가 없어요.
-            </div>
-          ) : (
-            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none">
-              {nearbyPlaces.slice(0, 5).map((place) => (
-                <div
-                  key={place.id}
-                  className="w-40 shrink-0 bg-white rounded-xl border border-slate-100 p-2.5 shadow-2xs space-y-1.5"
-                >
-                  <div className="w-full h-20 bg-slate-100 rounded-lg overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={normalizeImageUrl(place.imageUrl) || getDefaultPlaceholderImage(place.category)}
-                      alt={place.title}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{place.title}</h4>
-                  <p className="text-[10px] text-slate-400 line-clamp-1">{place.address}</p>
-                  <div className="pt-1 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
-                      {place.distance ? `${place.distance.toFixed(1)}km` : '인근'}
+        ) : (
+          <ul className="divide-y divide-line">
+            {sortedReviews.map((rev) => (
+              <li key={rev.id} className="py-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 text-[13px] font-bold flex items-center justify-center">
+                      {(rev.user_name || '대')[0]}
                     </span>
-                    <span className="text-[10px] text-amber-700 bg-amber-50 px-1 rounded">쿠폰대기</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 후기 및 평점 섹션 */}
-        <section className="space-y-3 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <span>방문자 후기</span>
-                <span className="text-indigo-600">({reviews.length})</span>
-              </h2>
-              {avgRating && (
-                <span className="text-xs font-bold text-amber-500">
-                  평균 ⭐ {avgRating}점
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => requireAuth(() => setIsReviewSheetOpen(true), { actionName: 'review', eventId: event.id })}
-              className="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors min-h-[36px]"
-            >
-              {myReview ? '내 후기 수정' : '후기 쓰기'}
-            </button>
-          </div>
-
-          {/* 후기 정렬 탭 */}
-          {reviews.length > 0 && (
-            <div className="flex gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setReviewSort('latest')}
-                className={`font-semibold ${reviewSort === 'latest' ? 'text-slate-900 underline' : 'text-slate-400'}`}
-              >
-                최신순
-              </button>
-              <span className="text-slate-300">|</span>
-              <button
-                type="button"
-                onClick={() => setReviewSort('rating')}
-                className={`font-semibold ${reviewSort === 'rating' ? 'text-slate-900 underline' : 'text-slate-400'}`}
-              >
-                별점순
-              </button>
-            </div>
-          )}
-
-          {reviews.length === 0 ? (
-            <div className="text-center p-6 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-1">
-              <p>아직 등록된 후기가 없어요.</p>
-              <p className="font-semibold text-indigo-600">첫 후기를 남겨보세요!</p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {sortedReviews.map((rev) => (
-                <div key={rev.id} className="p-3 bg-white rounded-xl border border-slate-100 shadow-2xs space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-slate-800">{rev.user_name || '대학생 회원'}</span>
-                      <span className="text-amber-500">{'⭐'.repeat(rev.rating)}</span>
+                    <div>
+                      <p className="text-[14px] font-semibold text-ink-900">{rev.user_name || '대학생 회원'}</p>
+                      <p className="flex items-center gap-1 text-[12px] text-ink-500">
+                        <span className="flex text-amber-400" aria-label={`별점 ${rev.rating}점`}>
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Icon key={i} name="star" filled={i < rev.rating} className="w-3 h-3" strokeWidth={1.5} />
+                          ))}
+                        </span>
+                        {new Date(rev.created_at).toLocaleDateString('ko-KR')}
+                      </p>
                     </div>
-                    {user && rev.user_id === user.id && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteReview(rev.id)}
-                        className="text-[11px] text-rose-500 hover:underline p-1"
-                      >
-                        삭제
-                      </button>
-                    )}
                   </div>
-                  <p className="text-slate-600 leading-relaxed">{rev.content}</p>
-                  <span className="text-[10px] text-slate-400 block">
-                    {new Date(rev.created_at).toLocaleDateString('ko-KR')}
-                  </span>
+                  {user && rev.user_id === user.id && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteReview(rev.id)}
+                      className="h-9 px-2 text-[13px] text-ink-500 hover:text-rose-600"
+                    >
+                      삭제
+                    </button>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
+                <p className="mt-2 text-[15px] text-ink-700 leading-relaxed">{rev.content}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-        {/* 비슷한 추천 행사 */}
-        {similarEvents.length > 0 && (
-          <section className="space-y-3 pt-2 border-t border-slate-100">
-            <h2 className="text-sm font-bold text-slate-800">비슷한 무료 행사</h2>
-            <div className="space-y-3">
+      {!similarLoading && similarEvents.length > 0 && (
+        <>
+          <Divider />
+          <section className="px-5 pt-6">
+            <SectionHeading title="비슷한 무료 행사" />
+            <div className="divide-y divide-line">
               {similarEvents.map((simEvent) => (
                 <EventCard key={simEvent.id} event={simEvent} showRecommendReason={false} />
               ))}
             </div>
           </section>
-        )}
-      </div>
+        </>
+      )}
 
-      {/* 하단 고정 액션 바 (찜하기 / 공유하기 / 후기쓰기 / 신청하기) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 flex justify-center shadow-lg">
-        <div className="w-full max-w-[430px] flex items-center justify-between gap-2 px-4 h-16">
-          {/* 찜하기 버튼 */}
+      {/* 하단 고정 액션 바: 찜 | 후기 | 신청 */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex justify-center">
+        <div className="w-full max-w-[430px] bg-white border-t border-line px-4 pt-3 pb-safe flex items-center gap-2">
           <button
             type="button"
             onClick={handleToggleFavorite}
             disabled={favoriteLoading}
-            className={`min-h-[46px] min-w-[46px] rounded-xl flex flex-col items-center justify-center border transition-all ${
-              isFavorite
-                ? 'bg-rose-50 border-rose-200 text-rose-600'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? '찜 해제' : '찜하기'}
+            className={`w-12 h-12 shrink-0 flex items-center justify-center rounded-xl transition-colors ${
+              isFavorite ? 'text-rose-500' : 'text-ink-700 hover:bg-surface'
             }`}
-            aria-label="찜하기"
           >
-            <span className="text-lg leading-none">{isFavorite ? '❤️' : '🤍'}</span>
-            <span className="text-[10px] font-bold mt-0.5">찜</span>
+            <Icon name="heart" filled={isFavorite} className="w-7 h-7" />
           </button>
-
-          {/* 공유하기 버튼 */}
+          <span className="w-px h-8 bg-line" aria-hidden />
           <button
             type="button"
-            onClick={handleShare}
-            className="min-h-[46px] min-w-[46px] rounded-xl flex flex-col items-center justify-center border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
-            aria-label="공유하기"
+            onClick={openReview}
+            className="flex-1 h-12 rounded-xl bg-surface hover:bg-line text-[16px] font-bold text-ink-900 transition-colors"
           >
-            <span className="text-base leading-none">🔗</span>
-            <span className="text-[10px] font-bold mt-0.5">공유</span>
+            {myReview ? '후기 수정' : '후기 쓰기'}
           </button>
-
-          {/* 후기 쓰기 버튼 */}
-          <button
-            type="button"
-            onClick={() => requireAuth(() => setIsReviewSheetOpen(true), { actionName: 'review', eventId: event.id })}
-            className="min-h-[46px] px-3 rounded-xl flex items-center justify-center gap-1 border border-indigo-200 bg-indigo-50 text-indigo-700 font-bold text-xs hover:bg-indigo-100 transition-colors"
-          >
-            <span>⭐</span>
-            <span>{myReview ? '후기수정' : '후기작성'}</span>
-          </button>
-
-          {/* 신청하기 메인 CTA */}
           {targetApplyUrl ? (
             <a
               href={targetApplyUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className="flex-1 min-h-[46px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all active:scale-[0.98]"
+              className="flex-1 h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
             >
-              <span>{event.reservationUrl ? '예약 신청하기' : '원문 확인하기'}</span>
-              <span>↗</span>
+              {event.reservationUrl ? '신청하기' : '원문 보기'}
             </a>
           ) : (
             <button
               type="button"
-              disabled={true}
-              className="flex-1 min-h-[46px] rounded-xl bg-slate-200 text-slate-400 font-bold text-xs flex items-center justify-center cursor-not-allowed"
+              disabled
+              className="flex-1 h-12 rounded-xl bg-surface text-ink-300 text-[15px] font-bold cursor-not-allowed"
             >
-              원문에서 확인하세요
+              신청 정보 없음
             </button>
           )}
         </div>
       </div>
 
-      {/* 후기 작성 바텀시트 */}
       <ReviewBottomSheet
         isOpen={isReviewSheetOpen}
         onClose={() => setIsReviewSheetOpen(false)}
@@ -635,6 +622,22 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         initialContent={myReview?.content || ''}
         isEditing={Boolean(myReview)}
       />
+    </div>
+  );
+}
+
+function Divider() {
+  return <div className="h-2 bg-surface" aria-hidden />;
+}
+
+function SectionHeading({ title, sub, badge }: { title: string; sub?: string; badge?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <h2 className="text-[18px] font-bold text-ink-900">{title}</h2>
+        {sub && <p className="text-[13px] text-ink-500 mt-0.5">{sub}</p>}
+      </div>
+      {badge && <Badge>{badge}</Badge>}
     </div>
   );
 }

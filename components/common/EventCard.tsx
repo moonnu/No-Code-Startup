@@ -4,87 +4,162 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Event } from '@/lib/types';
 import { PriceBadge } from './PriceBadge';
-import { Badge } from './Badge';
+import { Icon } from './Icon';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 
+type CardEvent = Event & { recommendReason?: string; distanceKm?: number };
+
 interface EventCardProps {
-  event: Event & { recommendReason?: string; distanceKm?: number };
+  event: CardEvent;
   className?: string;
   showRecommendReason?: boolean;
+  /**
+   * list: 왼쪽 정사각 썸네일 + 오른쪽 정보 (기본, 목록용)
+   * featured: 큰 썸네일 세로형 (홈 추천용)
+   * floating: 지도 위에 띄우는 흰 카드
+   */
+  variant?: 'list' | 'featured' | 'floating';
 }
 
-export function EventCard({ event, className = '', showRecommendReason = true }: EventCardProps) {
+/** "2026-11-20" → "11.20" */
+function shortDate(d?: string) {
+  if (!d) return '';
+  const [, m, day] = d.split('-');
+  return m && day ? `${m}.${day}` : d;
+}
+
+export function formatEventPeriod(start?: string, end?: string) {
+  if (!start && !end) return '일정 미정';
+  if (!end || start === end) return shortDate(start || end);
+  return `${shortDate(start)} ~ ${shortDate(end)}`;
+}
+
+/** 종료일까지 남은 일수 (오늘 종료 = 0). 계산 불가 시 null */
+export function daysLeft(end?: string): number | null {
+  if (!end) return null;
+  const endTime = new Date(`${end}T23:59:59+09:00`).getTime();
+  if (Number.isNaN(endTime)) return null;
+  return Math.floor((endTime - Date.now()) / 86_400_000);
+}
+
+function DeadlineTag({ end }: { end?: string }) {
+  const left = daysLeft(end);
+  if (left === null || left < 0 || left > 7) return null;
+  return (
+    <span className="inline-flex items-center leading-none px-1.5 py-1 rounded-[5px] text-[11px] font-bold bg-rose-50 text-rose-600">
+      {left === 0 ? '오늘 마감' : `D-${left}`}
+    </span>
+  );
+}
+
+function useThumb(event: CardEvent) {
   const [imgError, setImgError] = useState(false);
+  const src =
+    !imgError && event.imageUrl ? normalizeImageUrl(event.imageUrl) : getDefaultPlaceholderImage(event.category);
+  return { src, onError: () => setImgError(true) };
+}
 
-  const imgSrc = !imgError && event.imageUrl
-    ? normalizeImageUrl(event.imageUrl)
-    : getDefaultPlaceholderImage(event.category);
+function MetaLine({ event }: { event: CardEvent }) {
+  const place = event.venue || event.district || '서울시 일대';
+  return (
+    <p className="text-[13px] text-ink-500 line-clamp-1">
+      {event.district && event.venue ? `${event.district} · ` : ''}
+      {place}
+      {event.distanceKm !== undefined && ` · ${event.distanceKm.toFixed(1)}km`}
+    </p>
+  );
+}
 
-  // 날짜 포맷 (예: 2026.11.20 ~ 2026.12.30)
-  const dateText = event.startDate === event.endDate
-    ? event.startDate
-    : `${event.startDate || ''} ~ ${event.endDate || ''}`.trim() || '일정 미정';
+export function EventCard({
+  event,
+  className = '',
+  showRecommendReason = true,
+  variant = 'list',
+}: EventCardProps) {
+  const { src, onError } = useThumb(event);
+  const period = formatEventPeriod(event.startDate, event.endDate);
+
+  if (variant === 'featured') {
+    return (
+      <Link href={`/events/${event.id}`} className={`group block select-none ${className}`}>
+        <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={event.title}
+            onError={onError}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center leading-none px-2 py-1 rounded-md text-[11px] font-bold bg-white/95 text-ink-900">
+            {event.category}
+          </span>
+        </div>
+        <div className="pt-3 space-y-1">
+          {showRecommendReason && event.recommendReason && (
+            <p className="text-[13px] font-semibold text-brand-600 line-clamp-1">{event.recommendReason}</p>
+          )}
+          <h3 className="text-[16px] font-bold leading-snug text-ink-900 line-clamp-2">{event.title}</h3>
+          <MetaLine event={event} />
+          <div className="flex items-center gap-1.5 pt-1">
+            <PriceBadge priceType={event.priceType} isFree={event.isFree} priceText={event.priceText} />
+            <DeadlineTag end={event.endDate} />
+            <span className="text-[12px] text-ink-500">{period}</span>
+          </div>
+        </div>
+      </Link>
+    );
+  }
+
+  const isFloating = variant === 'floating';
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className={`group block bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-xs hover:shadow-md transition-all active:scale-[0.99] min-h-[44px] ${className}`}
+      className={`group flex gap-4 select-none ${
+        isFloating
+          ? 'p-3 bg-white rounded-2xl shadow-[0_8px_24px_rgba(17,24,39,0.14)]'
+          : 'py-4'
+      } ${className}`}
     >
-      {/* 썸네일 영역 */}
-      <div className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden">
+      <div
+        className={`relative shrink-0 overflow-hidden rounded-xl bg-surface ${
+          isFloating ? 'w-[92px] h-[92px]' : 'w-[112px] h-[112px]'
+        }`}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={imgSrc}
+          src={src}
           alt={event.title}
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          onError={onError}
           loading="lazy"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
         />
-        {/* 상단 칩/배지 */}
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
-          <PriceBadge priceType={event.priceType} isFree={event.isFree} priceText={event.priceText} />
-          <Badge variant="indigo">{event.category}</Badge>
-        </div>
-
-        {event.district && (
-          <div className="absolute top-2.5 right-2.5">
-            <span className="text-[11px] font-medium bg-black/60 text-white px-2 py-0.5 rounded-full backdrop-blur-xs">
-              {event.district}
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* 컨텐츠 영역 */}
-      <div className="p-4 flex flex-col justify-between">
-        {/* 추천 이유 (있을 경우) */}
+      <div className="flex-1 min-w-0 flex flex-col">
         {showRecommendReason && event.recommendReason && (
-          <div className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 bg-indigo-50/80 px-2.5 py-1 rounded-lg">
-            <span>✨</span>
-            <span className="line-clamp-1">{event.recommendReason}</span>
-          </div>
+          <p className="text-[12px] font-semibold text-brand-600 line-clamp-1 mb-0.5">{event.recommendReason}</p>
         )}
-
-        {/* 제목 */}
-        <h3 className="text-base font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-indigo-600 transition-colors mb-2">
-          {event.title}
-        </h3>
-
-        {/* 세부 정보 */}
-        <div className="space-y-1 text-xs text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-400">📅</span>
-            <span className="line-clamp-1">{dateText}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-400">📍</span>
-            <span className="line-clamp-1">
-              {event.venue || event.district || '서울시 일대'}
-              {event.distanceKm !== undefined && ` (${event.distanceKm.toFixed(1)}km)`}
+        <h3 className="text-[16px] font-medium leading-snug text-ink-900 line-clamp-2">{event.title}</h3>
+        <div className="mt-1">
+          <MetaLine event={event} />
+          <p className="text-[13px] text-ink-500">
+            {event.category} · {period}
+          </p>
+        </div>
+        <div className="mt-auto pt-2 flex items-center gap-1.5">
+          <PriceBadge priceType={event.priceType} isFree={event.isFree} priceText={event.priceText} />
+          <DeadlineTag end={event.endDate} />
+          {event.reservationUrl && (
+            <span className="inline-flex items-center leading-none px-1.5 py-1 rounded-[5px] text-[11px] font-bold bg-brand-50 text-brand-700">
+              신청 가능
             </span>
-          </div>
+          )}
         </div>
       </div>
+
+      {isFloating && <Icon name="chevron-right" className="w-5 h-5 self-center text-ink-300 shrink-0" />}
     </Link>
   );
 }
