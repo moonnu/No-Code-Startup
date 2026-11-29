@@ -13,6 +13,15 @@ import { useAuth } from '@/components/auth/AuthContext';
 import { ReviewBottomSheet } from './ReviewBottomSheet';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
+import {
+  isDemoSession,
+  isDemoFavorite,
+  addDemoFavorite,
+  removeDemoFavorite,
+  listDemoReviews,
+  upsertDemoReview,
+  deleteDemoReview,
+} from '@/lib/demoStore';
 
 interface ReviewItem {
   id: string;
@@ -121,7 +130,20 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
 
   // 4. 찜 상태 및 후기 조회
   const loadFavoritesAndReviews = async () => {
-    if (!isConfigured) return;
+    // 임시 로그인(체험 모드): 이 기기에 저장된 찜·후기
+    if (isDemoSession()) {
+      setIsFavorite(isDemoFavorite(event.id));
+      const revList = listDemoReviews(event.id);
+      setReviews(revList);
+      setMyReview(revList[0] || null);
+      return;
+    }
+    if (!isConfigured) {
+      setIsFavorite(false);
+      setReviews([]);
+      setMyReview(null);
+      return;
+    }
 
     try {
       // 찜 상태 확인
@@ -153,6 +175,19 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     loadFavoritesAndReviews();
   }, [event.id, user, isConfigured]);
 
+  // 찜·후기와 함께 저장하는 행사 요약
+  const eventSnapshot = {
+    title: event.title,
+    imageUrl: event.imageUrl,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    venue: event.venue,
+    district: event.district,
+    category: event.category,
+    isFree: event.isFree,
+    priceType: event.priceType,
+  };
+
   // 찜하기 토글 핸들러 (낙관적 업데이트)
   const handleToggleFavorite = () => {
     requireAuth(async () => {
@@ -161,6 +196,12 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
       setFavoriteLoading(true);
 
       try {
+        if (isDemoSession()) {
+          if (nextState) addDemoFavorite(event.id, eventSnapshot);
+          else removeDemoFavorite(event.id);
+          showToast(nextState ? '찜 목록에 저장했어요' : '찜 목록에서 삭제되었어요', 'success');
+          return;
+        }
         const res = await fetch('/api/favorites', {
           method: nextState ? 'POST' : 'DELETE',
           headers: { 'Content-Type': 'application/json' },
@@ -207,6 +248,12 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
   const handleSubmitReview = (rating: number, content: string) => {
     requireAuth(async () => {
       try {
+        if (isDemoSession()) {
+          upsertDemoReview(event.id, rating, content, eventSnapshot);
+          showToast('후기를 등록했어요', 'success');
+          loadFavoritesAndReviews();
+          return;
+        }
         const res = await fetch('/api/reviews', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -240,6 +287,12 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
   const handleDeleteReview = async (reviewId: string) => {
     if (!confirm('후기를 삭제하시겠습니까?')) return;
     try {
+      if (isDemoSession()) {
+        deleteDemoReview(reviewId);
+        showToast('후기가 삭제되었어요', 'info');
+        loadFavoritesAndReviews();
+        return;
+      }
       const res = await fetch(`/api/reviews?id=${reviewId}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('후기가 삭제되었어요', 'info');

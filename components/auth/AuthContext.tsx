@@ -1,10 +1,11 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User } from '@supabase/supabase-js';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { useToast } from '@/components/common/Toast';
 import { BottomSheet } from '@/components/common/BottomSheet';
+import { DemoUser, getDemoUser, startDemoSession, endDemoSession } from '@/lib/demoStore';
 
 export interface PendingAction {
   returnTo: string;
@@ -17,6 +18,8 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   isConfigured: boolean;
+  /** 임시 로그인(체험 모드)으로 로그인한 상태인지 */
+  isDemo: boolean;
   requireAuth: (
     action: () => void,
     meta?: { actionName: string; eventId?: string; data?: any }
@@ -31,6 +34,17 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 const STORAGE_PENDING_KEY = 'oneulmwohae_pending_action';
 
+/** 체험 모드 사용자를 기존 코드가 쓰는 Supabase User 모양으로 감싼다 (id·user_metadata만 사용) */
+function toUser(demo: DemoUser): User {
+  return {
+    id: demo.id,
+    aud: 'demo',
+    app_metadata: { provider: 'demo' },
+    user_metadata: { nickname: demo.nickname },
+    created_at: demo.createdAt,
+  } as unknown as User;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,9 +53,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { showToast } = useToast();
 
   const isConfigured = isSupabaseConfigured();
+  const [isDemo, setIsDemo] = useState(false);
+  // 소셜 로그인 연동 전에는 임시 로그인 버튼을 보여준다
+  // TODO(integration): Supabase(카카오·구글) 연결 후에는 체험 모드를 끄려면 이 조건만 바꾸면 된다
+  const showDemoLogin = !isConfigured;
+  // 로그인 전에 누른 기능(찜·후기 등)을 임시 로그인 직후 그대로 실행하기 위해 보관
+  const pendingCallbackRef = useRef<(() => void) | null>(null);
 
   // 세션 확인 및 구독
   useEffect(() => {
+    // 체험 모드 세션이 있으면 그걸로 로그인 상태 복원
+    const demo = getDemoUser();
+    if (demo) {
+      setUser(toUser(demo));
+      setIsDemo(true);
+      setLoading(false);
+      return;
+    }
+
     if (!isConfigured) {
       setLoading(false);
       return;
@@ -98,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const requireAuth = useCallback(
     (action: () => void, meta?: { actionName: string; eventId?: string; data?: any }) => {
-      if (!isConfigured) {
+      if (!isConfigured && !showDemoLogin) {
         showToast('로그인 설정이 아직 안 됐어요', 'info');
         return;
       }
@@ -118,11 +147,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         sessionStorage.setItem(STORAGE_PENDING_KEY, JSON.stringify(pending));
       }
+      pendingCallbackRef.current = action;
 
       openLoginModal();
     },
-    [isConfigured, user, showToast, openLoginModal]
+    [isConfigured, showDemoLogin, user, showToast, openLoginModal]
   );
+
+  // 임시 로그인: 이 기기에만 저장되는 체험 계정으로 바로 로그인하고, 누르던 기능으로 복귀
+  const handleDemoLogin = () => {
+    const demo = startDemoSession();
+    setUser(toUser(demo));
+    setIsDemo(true);
+    setIsLoginModalOpen(false);
+    showToast('임시 로그인했어요', 'success');
+
+    const pending = pendingCallbackRef.current;
+    pendingCallbackRef.current = null;
+    clearPendingAction();
+    if (pending) setTimeout(pending, 0);
+  };
 
   const handleOAuthLogin = async (provider: 'google' | 'kakao') => {
     setAuthError(null);
@@ -156,6 +200,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (isDemo) {
+      endDemoSession();
+      setUser(null);
+      setIsDemo(false);
+      showToast('로그아웃되었습니다.', 'info');
+      return;
+    }
     const supabase = createClient();
     if (supabase) {
       await supabase.auth.signOut();
@@ -170,6 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         isConfigured,
+        isDemo,
         requireAuth,
         openLoginModal,
         signOut,
@@ -182,7 +234,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {/* 소셜 로그인 선택 바텀시트 */}
       <BottomSheet
         isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        onClose={() => {
+          setIsLoginModalOpen(false);
+          pendingCallbackRef.current = null;
+        }}
         title="간편 로그인"
       >
         <div className="space-y-4 py-2">
@@ -201,11 +256,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <div className="space-y-2.5 pt-2">
+          {showDemoLogin && (
+            <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 space-y-3">
+              <div>
+                <p className="text-[15px] font-bold text-brand-700">임시 로그인으로 먼저 써보기</p>
+                <p className="mt-0.5 text-[13px] text-ink-700 leading-relaxed">
+                  소셜 로그인 준비 중이에요. 찜·후기는 이 기기에만 저장돼요.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold transition-all active:scale-[0.99]"
+              >
+                임시 로그인
+              </button>
+            </div>
+          )}
+
+          <div className={`space-y-2.5 pt-2 ${showDemoLogin ? 'opacity-50' : ''}`}>
+            {showDemoLogin && (
+              <p className="text-[12px] text-ink-500 text-center">카카오·구글 로그인은 준비 중이에요</p>
+            )}
             {/* 카카오 로그인 버튼 */}
             <button
               type="button"
               onClick={() => handleOAuthLogin('kakao')}
+              disabled={showDemoLogin}
               className="w-full min-h-[48px] bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -218,6 +295,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => handleOAuthLogin('google')}
+              disabled={showDemoLogin}
               className="w-full min-h-[48px] bg-white hover:bg-surface text-ink-700 border border-line font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">

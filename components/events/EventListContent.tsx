@@ -277,7 +277,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
       />
 
       {/* 검색바 + 분야 칩 (스크롤 시 상단 고정) */}
-      <div className="sticky top-below-header z-30 bg-white pb-3 border-b border-line">
+      <div className="sticky top-below-header z-30 bg-white pt-1 pb-3 border-b border-line">
         <form onSubmit={handleSearchSubmit} className="px-4" role="search">
           <label className="relative flex items-center">
             <span className="sr-only">행사 검색</span>
@@ -290,7 +290,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
               placeholder="행사명, 장소, 키워드로 검색"
-              className="w-full h-11 pl-11 pr-11 rounded-xl bg-surface text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-brand-200 [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-11 pl-11 pr-11 scroll-mt-[calc(var(--header-h)+var(--safe-top)+8px)] rounded-xl bg-surface text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:bg-white [&::-webkit-search-cancel-button]:hidden"
             />
             {searchInput && (
               <button

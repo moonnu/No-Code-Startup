@@ -89,6 +89,13 @@
 - [x] 데이터 보정: 좌표가 없어 시청 좌표로 채워진 행사는 거리순 정렬에서 맨 뒤, 거리 미표시, 지도 마커 제외(`hasRealCoords`)
 - [x] 확인: iPhone 15 Pro 에뮬레이션 스크린샷(필터·위치 선택·지도 목록), 자치구 선택 후 홈 반영 확인, `tsc`·`npm test`·`npm run build` 통과
 
+## 12. 검색창·내 활동 배경·임시 로그인 (2026-11-30)
+- [x] 행사 찾기 검색창 포커스 시 윗부분 잘림: 바깥쪽 포커스 링이 위 sticky 헤더(z-40)에 2px 가려지던 문제 → 안쪽 링(ring-inset) + 위 여백
+- [x] 내 활동 Safe Area 배경: 페이지별로 `<html>` 배경과 `theme-color`를 회색으로 맞추는 `usePageBackground` 훅 (페이지 이탈 시 원복)
+- [x] 임시 로그인(체험 모드): Supabase 미설정 시 로그인 시트에 "임시 로그인" 버튼, 찜·후기·프로필은 `lib/demoStore.ts`(localStorage)에 저장, 로그인 전에 누른 기능으로 바로 복귀, 내 활동에 "임시 로그인 · 이 기기에만 저장돼요" 표시, 로그아웃 지원
+  - TODO(integration): 소셜 로그인 연결 후 `AuthContext`의 `showDemoLogin` 조건으로 끄기
+- [x] 확인: 상세에서 찜 → 로그인 시트 → 임시 로그인 → 찜 채워짐 → 내 활동에 찜 1개 표시까지 자동 테스트, `tsc`·`npm test`·`npm run build` 통과
+
 ---
 
 ## 막힘 / 이슈 기록

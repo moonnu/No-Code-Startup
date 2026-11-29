@@ -5,8 +5,19 @@ import Link from 'next/link';
 import { useAuth } from '@/components/auth/AuthContext';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/common/Toast';
+import { usePageBackground } from '@/hooks/usePageBackground';
 import { Icon, IconName } from '@/components/common/Icon';
 import { formatEventPeriod } from '@/components/common/EventCard';
+import {
+  isDemoSession,
+  getDemoProfile,
+  saveDemoProfile,
+  listDemoFavorites,
+  removeDemoFavorite,
+  listDemoReviews,
+  upsertDemoReview,
+  deleteDemoReview,
+} from '@/lib/demoStore';
 import { Badge } from '@/components/common/Badge';
 import { PriceBadge } from '@/components/common/PriceBadge';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -39,8 +50,10 @@ interface ProfileData {
 }
 
 export function MyActivityContent() {
-  const { user, loading: authLoading, openLoginModal, signOut, isConfigured } = useAuth();
+  const { user, loading: authLoading, openLoginModal, signOut, isConfigured, isDemo } = useAuth();
   const { showToast } = useToast();
+  // 회색 배경이 상태바·홈 인디케이터 영역까지 이어지도록
+  usePageBackground('#f3f4f6');
 
   const [activeTab, setActiveTab] = useState<'favorites' | 'reviews' | 'notifications'>('favorites');
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -60,7 +73,24 @@ export function MyActivityContent() {
 
   // 프로필 및 데이터 로드
   const loadUserData = async () => {
-    if (!user || !isConfigured) {
+    if (!user) {
+      setLoadingData(false);
+      return;
+    }
+
+    // 임시 로그인(체험 모드): 이 기기에 저장된 데이터
+    if (isDemoSession()) {
+      const prof = getDemoProfile();
+      setProfile(prof);
+      setEditNickname(prof.nickname || '');
+      setEditEmail(prof.school_email || '');
+      setFavorites(listDemoFavorites());
+      setReviews(listDemoReviews());
+      setLoadingData(false);
+      return;
+    }
+
+    if (!isConfigured) {
       setLoadingData(false);
       return;
     }
@@ -105,10 +135,16 @@ export function MyActivityContent() {
 
   useEffect(() => {
     loadUserData();
-  }, [user, isConfigured]);
+  }, [user, isConfigured, isDemo]);
 
   // 찜 삭제 핸들러
   const handleRemoveFavorite = async (eventId: string) => {
+    if (isDemoSession()) {
+      removeDemoFavorite(eventId);
+      setFavorites((prev) => prev.filter((f) => f.event_id !== eventId));
+      showToast('찜 목록에서 삭제되었어요', 'info');
+      return;
+    }
     try {
       const res = await fetch(`/api/favorites?eventId=${encodeURIComponent(eventId)}`, {
         method: 'DELETE',
@@ -125,6 +161,12 @@ export function MyActivityContent() {
   // 후기 삭제 핸들러
   const handleDeleteReview = async (reviewId: string) => {
     if (!confirm('후기를 삭제하시겠습니까?')) return;
+    if (isDemoSession()) {
+      deleteDemoReview(reviewId);
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      showToast('후기가 삭제되었어요', 'info');
+      return;
+    }
     try {
       const res = await fetch(`/api/reviews?id=${reviewId}`, { method: 'DELETE' });
       if (res.ok) {
@@ -139,6 +181,13 @@ export function MyActivityContent() {
   // 후기 수정 완료 핸들러
   const handleUpdateReview = async (rating: number, content: string) => {
     if (!editingReview) return;
+    if (isDemoSession()) {
+      upsertDemoReview(editingReview.event_id, rating, content, editingReview.event_snapshot);
+      showToast('후기를 수정했어요', 'success');
+      setEditingReview(null);
+      loadUserData();
+      return;
+    }
     try {
       const res = await fetch('/api/reviews', {
         method: 'POST',
@@ -165,6 +214,24 @@ export function MyActivityContent() {
   const handleSaveProfile = async () => {
     if (!editNickname.trim()) {
       showToast('닉네임을 입력해 주세요', 'error');
+      return;
+    }
+
+    if (isDemoSession()) {
+      const email = editEmail.trim();
+      if (email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.ac\.kr$/i.test(email)) {
+        showToast('대학교 공식 이메일(.ac.kr) 형식이어야 해요', 'error');
+        return;
+      }
+      const prev = getDemoProfile();
+      saveDemoProfile({
+        nickname: editNickname.trim(),
+        school_email: email || undefined,
+        student_verified: email ? (prev.student_verified === 'none' ? 'pending' : prev.student_verified) : prev.student_verified,
+      });
+      showToast('프로필이 업데이트되었어요!', 'success');
+      setIsEditProfileOpen(false);
+      loadUserData();
       return;
     }
 
@@ -234,7 +301,9 @@ export function MyActivityContent() {
             </span>
             <span className="flex-1">
               <span className="block text-[17px] font-bold text-ink-900">로그인하고 시작하기</span>
-              <span className="block text-[13px] text-ink-500 mt-0.5">카카오·구글로 3초 만에</span>
+              <span className="block text-[13px] text-ink-500 mt-0.5">
+                {isConfigured ? '카카오·구글로 3초 만에' : '임시 로그인으로 바로 써볼 수 있어요'}
+              </span>
             </span>
             <Icon name="chevron-right" className="w-5 h-5 text-ink-300" />
           </button>
@@ -297,6 +366,9 @@ export function MyActivityContent() {
               <Icon name="school" className="w-3.5 h-3.5" />
               {studentLabel}
             </span>
+            {isDemo && (
+              <span className="block mt-1.5 text-[12px] text-ink-500">임시 로그인 · 이 기기에만 저장돼요</span>
+            )}
           </span>
           <Icon name="chevron-right" className="w-5 h-5 text-ink-300" />
         </button>
