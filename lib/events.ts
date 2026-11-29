@@ -7,7 +7,7 @@ import {
 } from './sources/seoulReservation';
 import { Event, EventListResponse, EventQueryParams, EventSortType } from './types';
 import { getKSTDateTime } from './utils/date';
-import { calculateHaversineDistance, SEOUL_CITY_HALL } from './utils/geo';
+import { calculateHaversineDistance, hasRealCoords, SEOUL_CITY_HALL } from './utils/geo';
 import { isSupabaseConfigured } from './supabase/client';
 import { createServerSupabaseClient } from './supabase/server';
 
@@ -235,9 +235,10 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
   const supabaseAvailable = isSupabaseConfigured();
 
   if (sort === 'distance') {
+    // 좌표가 없어 시청 좌표로 채워진 행사는 거리를 알 수 없으므로 맨 뒤로 보낸다
     list = [...list].sort((a, b) => {
-      const distA = calculateHaversineDistance(lat, lng, a.lat, a.lng);
-      const distB = calculateHaversineDistance(lat, lng, b.lat, b.lng);
+      const distA = hasRealCoords(a) ? calculateHaversineDistance(lat, lng, a.lat, a.lng) : Infinity;
+      const distB = hasRealCoords(b) ? calculateHaversineDistance(lat, lng, b.lat, b.lng) : Infinity;
       return distA - distB;
     });
   } else if (sort === 'popular') {

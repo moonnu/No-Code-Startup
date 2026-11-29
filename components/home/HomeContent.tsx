@@ -10,6 +10,8 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Icon, IconName } from '@/components/common/Icon';
 import { HeaderIconButton } from '@/components/layout/AppHeader';
+import { LocationPickerSheet } from './LocationPickerSheet';
+import { calculateHaversineDistance, hasRealCoords } from '@/lib/utils/geo';
 
 /** YYYY-MM-DD (로컬 기준) */
 function ymd(d: Date) {
@@ -51,13 +53,24 @@ function buildShortcuts(): Shortcut[] {
   ];
 }
 
-function weatherView(weather: WeatherInfo | null): { icon: IconName; tip: string } {
-  if (!weather) return { icon: 'sun', tip: '오늘도 무료 문화생활 어때요?' };
-  if (weather.pty === 3) return { icon: 'snow', tip: '눈 오는 날엔 실내 전시 추천' };
-  if (weather.isRainOrSnow || weather.pty > 0) return { icon: 'rain', tip: '비 오는 날엔 실내 전시 추천' };
-  if (weather.isCold) return { icon: 'cloud', tip: '쌀쌀해요, 따뜻한 실내로' };
-  if (/흐림|구름/.test(weather.skyText)) return { icon: 'cloud', tip: '나들이하기 괜찮은 날' };
-  return { icon: 'sun', tip: '야외 행사 즐기기 좋은 날' };
+interface WeatherTone {
+  icon: IconName;
+  tip: string;
+  /** 카드 배경 */
+  bg: string;
+  /** 아이콘 색 */
+  fg: string;
+}
+
+function weatherView(weather: WeatherInfo | null): WeatherTone {
+  if (!weather) return { icon: 'sun', tip: '오늘도 무료 문화생활 어때요?', bg: 'bg-surface', fg: 'text-ink-500' };
+  if (weather.pty === 3) return { icon: 'snow', tip: '눈 오는 날엔 따뜻한 실내 전시', bg: 'bg-sky-50', fg: 'text-sky-500' };
+  if (weather.isRainOrSnow || weather.pty > 0)
+    return { icon: 'rain', tip: '비 오는 날엔 실내 전시가 딱이에요', bg: 'bg-sky-50', fg: 'text-sky-600' };
+  if (weather.isCold) return { icon: 'cloud', tip: '쌀쌀해요, 따뜻한 실내로 가요', bg: 'bg-brand-50', fg: 'text-brand-600' };
+  if (/흐림|구름/.test(weather.skyText))
+    return { icon: 'cloud', tip: '선선하게 나들이하기 좋아요', bg: 'bg-surface', fg: 'text-ink-500' };
+  return { icon: 'sun', tip: '야외 행사 즐기기 좋은 날이에요', bg: 'bg-amber-50', fg: 'text-amber-500' };
 }
 
 function SectionTitle({ title, sub, href }: { title: string; sub?: string; href?: string }) {
@@ -78,7 +91,8 @@ function SectionTitle({ title, sub, href }: { title: string; sub?: string; href?
 }
 
 export function HomeContent() {
-  const { lat, lng, isFallback, fallbackReason, loading: geoLoading, retry: retryGeo } = useGeolocation();
+  const { lat, lng, isFallback, fallbackReason, loading: geoLoading, label: locationLabel, manualDistrict } = useGeolocation();
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
@@ -159,7 +173,10 @@ export function HomeContent() {
 
   const wv = weatherView(weather);
   const recommendIds = new Set(recommendedEvents.slice(0, 3).map((e) => e.id));
-  const nearbyList = nearbyEvents.filter((e) => !recommendIds.has(e.id)).slice(0, 4);
+  const nearbyList = nearbyEvents
+    .filter((e) => !recommendIds.has(e.id))
+    .slice(0, 4)
+    .map((e) => ({ ...e, distanceKm: hasRealCoords(e) ? calculateHaversineDistance(lat, lng, e.lat, e.lng) : undefined }));
 
   return (
     <div className="flex flex-col flex-1">
@@ -168,20 +185,17 @@ export function HomeContent() {
         <div className="flex items-center justify-between h-[var(--header-h)] pl-4 pr-2">
         <button
           type="button"
-          onClick={isFallback ? retryGeo : undefined}
-          className="flex items-center gap-1.5 min-h-11 min-w-0"
-          aria-label={isFallback ? '내 위치 켜기' : '현재 기준 위치'}
+          onClick={() => setIsPickerOpen(true)}
+          className="flex items-center gap-1 min-h-11 min-w-0 -ml-1 pl-1 pr-2 rounded-xl active:bg-surface"
+          aria-label={`기준 위치: ${locationLabel}. 눌러서 위치 바꾸기`}
         >
           <Icon name="map" filled className="w-5 h-5 text-ink-900 shrink-0" />
-          <span className="text-[20px] font-extrabold tracking-tight text-ink-900">
-            {geoLoading ? '위치 확인 중' : isFallback ? '서울시청' : '내 주변'}
+          <span className="text-[20px] font-extrabold tracking-tight text-ink-900 truncate">
+            {geoLoading ? '위치 확인 중' : locationLabel}
           </span>
-          <span className="text-[20px] font-bold tracking-tight text-ink-300">근처</span>
+          <Icon name="chevron-down" className="w-5 h-5 text-ink-900 shrink-0" strokeWidth={2.2} />
         </button>
         <div className="flex items-center">
-          <HeaderIconButton label="행사 검색" href="/events">
-            <Icon name="search" className="w-6 h-6" />
-          </HeaderIconButton>
           <HeaderIconButton label="내 활동" href="/me">
             <Icon name="bell" className="w-6 h-6" />
           </HeaderIconButton>
@@ -189,23 +203,37 @@ export function HomeContent() {
         </div>
       </header>
 
-      {/* 날씨 필 */}
-      <div className="px-4 pt-1 flex items-center gap-2 overflow-x-auto scrollbar-none">
-        <div className="inline-flex items-center gap-2 h-10 pl-3 pr-4 rounded-full bg-surface shrink-0">
-          <Icon name={wv.icon} className="w-5 h-5 text-sky-500" />
-          {weatherLoading ? (
-            <Skeleton className="w-24 h-4 rounded-md bg-line" />
-          ) : (
-            <>
+      {/* 날씨 카드 */}
+      <div className={`mx-4 mt-1 flex items-center gap-3 rounded-2xl p-3 pr-4 ${wv.bg}`}>
+        <span className="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          <Icon name={wv.icon} className={`w-7 h-7 ${wv.fg}`} strokeWidth={2} />
+        </span>
+        {weatherLoading ? (
+          <div className="flex-1 space-y-2">
+            <Skeleton className="w-20 h-5 rounded-md bg-white/70" />
+            <Skeleton className="w-40 h-4 rounded-md bg-white/70" />
+          </div>
+        ) : (
+          <div className="flex-1 min-w-0">
+            <p className="flex items-baseline gap-1.5">
               {weather && (
-                <span className="text-[14px] font-bold text-ink-900">
-                  {Math.round(weather.temp)}° {weather.skyText}
-                </span>
+                <>
+                  <span className="text-[22px] leading-none font-extrabold tracking-tight text-ink-900">
+                    {Math.round(weather.temp)}°
+                  </span>
+                  <span className="text-[15px] font-semibold text-ink-700">{weather.skyText}</span>
+                </>
               )}
-              <span className="text-[13px] text-ink-700">{wv.tip}</span>
-            </>
-          )}
-        </div>
+            </p>
+            <p className="mt-1 text-[13px] text-ink-700 truncate">{wv.tip}</p>
+          </div>
+        )}
+        {!weatherLoading && weather && (
+          <div className="shrink-0 text-right text-[12px] leading-relaxed text-ink-500">
+            <p>습도 {Math.round(weather.humidity)}%</p>
+            {weather.rainfall > 0 && <p>강수 {weather.rainfall}mm</p>}
+          </div>
+        )}
       </div>
 
       {/* 위치 권한 안내 (조용한 한 줄) */}
@@ -216,10 +244,10 @@ export function HomeContent() {
           </p>
           <button
             type="button"
-            onClick={retryGeo}
+            onClick={() => setIsPickerOpen(true)}
             className="shrink-0 h-9 px-3 rounded-lg bg-white text-[13px] font-bold text-brand-700"
           >
-            위치 켜기
+            위치 설정
           </button>
         </div>
       )}
@@ -278,7 +306,7 @@ export function HomeContent() {
       {(nearbyLoading || nearbyList.length > 0) && (
         <section className="pt-9">
           <SectionTitle
-            title={isFallback ? '시청 근처 무료 행사' : '가까운 무료 행사'}
+            title={manualDistrict ? `${manualDistrict} 근처 무료 행사` : isFallback ? '시청 근처 무료 행사' : '가까운 무료 행사'}
             href="/events?sort=distance"
           />
           <div className="px-5 divide-y divide-line">
@@ -306,6 +334,13 @@ export function HomeContent() {
           </Link>
         </div>
       </div>
+
+      <LocationPickerSheet
+        isOpen={isPickerOpen}
+        onClose={() => setIsPickerOpen(false)}
+        currentDistrict={manualDistrict}
+        usingGps={!manualDistrict && !isFallback && !geoLoading}
+      />
     </div>
   );
 }

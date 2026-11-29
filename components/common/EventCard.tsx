@@ -6,6 +6,7 @@ import { Event } from '@/lib/types';
 import { PriceBadge } from './PriceBadge';
 import { Icon } from './Icon';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
+import { formatDistance } from '@/lib/utils/geo';
 
 type CardEvent = Event & { recommendReason?: string; distanceKm?: number };
 
@@ -63,9 +64,12 @@ function MetaLine({ event }: { event: CardEvent }) {
   const place = event.venue || event.district || '서울시 일대';
   return (
     <p className="text-[13px] text-ink-500 line-clamp-1">
+      {/* 거리는 장소명이 길어도 잘리지 않도록 맨 앞에 */}
+      {event.distanceKm !== undefined && (
+        <span className="font-semibold text-ink-700">{formatDistance(event.distanceKm)} · </span>
+      )}
       {event.district && event.venue ? `${event.district} · ` : ''}
       {place}
-      {event.distanceKm !== undefined && ` · ${event.distanceKm.toFixed(1)}km`}
     </p>
   );
 }

@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Event } from '@/lib/types';
 import { EventMapProps } from './EventMap';
-import { SEOUL_CITY_HALL } from '@/lib/utils/geo';
+import { SEOUL_CITY_HALL, hasRealCoords } from '@/lib/utils/geo';
 
 export default function LeafletMapInner({
   events,
@@ -16,6 +16,8 @@ export default function LeafletMapInner({
   className = '',
   center,
   zoom = 13,
+  showZoomControl = true,
+  focus = null,
 }: EventMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -43,7 +45,7 @@ export default function LeafletMapInner({
     }).addTo(map);
 
     // 줌 컨트롤 우측 하단
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    if (showZoomControl) L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     const markersLayer = L.layerGroup().addTo(map);
 
@@ -85,8 +87,9 @@ export default function LeafletMapInner({
     }
 
     // 2. 행사 마커들 (유효한 위경도 행사만)
+    // 좌표가 없어 시청 좌표로 채워진 행사는 시청에 겹쳐 찍히지 않도록 제외
     const validEvents = events.filter(
-      (e) => typeof e.lat === 'number' && typeof e.lng === 'number' && e.lat > 0 && e.lng > 0
+      (e) => typeof e.lat === 'number' && typeof e.lng === 'number' && hasRealCoords(e)
     );
 
     validEvents.forEach((ev) => {
@@ -147,6 +150,14 @@ export default function LeafletMapInner({
       }
     }
   }, [events, userLat, userLng, selectedEventId, onSelectEvent]);
+
+  // 외부에서 요청한 위치로 이동 (내 위치 버튼 등)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !focus) return;
+    map.setView([focus.lat, focus.lng], focus.zoom ?? 15, { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.key]);
 
   return (
     <div

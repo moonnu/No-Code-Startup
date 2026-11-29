@@ -14,6 +14,10 @@ export interface EventMapProps {
   className?: string;
   center?: { lat: number; lng: number };
   zoom?: number;
+  /** 확대/축소 버튼 표시 (모바일 전체 화면 지도에서는 끔) */
+  showZoomControl?: boolean;
+  /** key가 바뀔 때마다 지도를 이 좌표로 이동 (예: 내 위치 버튼) */
+  focus?: { lat: number; lng: number; zoom?: number; key: number } | null;
 }
 
 const LeafletMapInner = dynamic(() => import('./LeafletMapInner'), {

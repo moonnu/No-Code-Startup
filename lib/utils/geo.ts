@@ -114,3 +114,19 @@ export const SEOUL_CITY_HALL: LatLng = {
   lat: 37.5665,
   lng: 126.978,
 };
+
+/**
+ * 실제 행사 좌표인지 판별.
+ * 원본 데이터에 좌표가 없으면 수집 단계에서 서울시청 좌표로 채우므로(lib/sources/*),
+ * 정확히 시청 좌표이거나 0인 경우는 "위치 미확인"으로 본다.
+ */
+export function hasRealCoords(e: { lat?: number; lng?: number }): boolean {
+  if (!e.lat || !e.lng) return false;
+  return !(e.lat === SEOUL_CITY_HALL.lat && e.lng === SEOUL_CITY_HALL.lng);
+}
+
+/** 거리 표시: 1km 미만은 m 단위 ("350m"), 이상은 소수점 한 자리 ("2.4km") */
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)}m`;
+  return `${km.toFixed(1)}km`;
+}
