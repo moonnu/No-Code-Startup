@@ -3,6 +3,7 @@ import { fetchAllEvents } from '@/lib/events';
 import { recommendEvents } from '@/lib/recommend';
 import { getWeather } from '@/lib/sources/kmaWeather';
 import { SEOUL_CITY_HALL } from '@/lib/utils/geo';
+import { getPopularityMap } from '@/lib/popularity';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +24,10 @@ export async function GET(request: NextRequest) {
     const weatherLng = lng !== undefined ? lng : SEOUL_CITY_HALL.lng;
 
     // 날씨 정보와 행사 목록을 병렬 조회
-    const [weather, allEvents] = await Promise.all([
+    const [weather, allEvents, popularity] = await Promise.all([
       getWeather(weatherLat, weatherLng),
       fetchAllEvents(),
+      getPopularityMap(),
     ]);
 
     const result = recommendEvents(allEvents, {
@@ -33,6 +35,7 @@ export async function GET(request: NextRequest) {
       lat,
       lng,
       interests,
+      popularity,
     });
 
     return NextResponse.json(result);

@@ -7,6 +7,8 @@ export interface RecommendOptions {
   lat?: number;
   lng?: number;
   interests?: string[]; // 예: ['전시', '공연', '미술', '축제']
+  /** 행사별 찜·조회 수 (lib/popularity.ts) */
+  popularity?: Map<string, { favorites: number; views: number }>;
 }
 
 /** 실내 행사 여부 판별 */
@@ -52,6 +54,7 @@ export function calculateEventRecommendScore(
     interests: string[];
     isFallbackLocation: boolean;
     todayStr?: string;
+    popularity?: { favorites: number; views: number };
   }
 ): { score: number; reason: string } {
   let score = 50;
@@ -149,6 +152,12 @@ export function calculateEventRecommendScore(
     score += 10;
   }
 
+  // 6. 인기도 (찜 1개 = 조회 3회). 많아도 최대 15점까지만 더해 거리·날씨를 덮지 않게 한다
+  const favorites = options.popularity?.favorites ?? 0;
+  const pop = favorites * 3 + (options.popularity?.views ?? 0);
+  if (pop > 0) score += Math.min(15, Math.round(Math.log2(1 + pop) * 4));
+  const popularPart = favorites >= 2 && !interestMatched ? ` · 찜 ${favorites}명` : '';
+
   // 추천 사유 조합
   // - 카테고리 '기타'는 문장에 포함하지 않음
   // - 거리는 km 소수 첫째 자리 표시
@@ -180,7 +189,7 @@ export function calculateEventRecommendScore(
       : `무료로 즐기는 행사${distancePart}`;
   }
 
-  return { score, reason: finalReason };
+  return { score, reason: finalReason + popularPart };
 }
 
 /**
@@ -264,6 +273,7 @@ export function recommendEvents(
       interests,
       isFallbackLocation,
       todayStr,
+      popularity: options.popularity?.get(event.id),
     });
 
     scoredEvents.push({

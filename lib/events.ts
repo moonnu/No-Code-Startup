@@ -11,6 +11,7 @@ import { getKSTDateTime } from './utils/date';
 import { calculateHaversineDistance, hasRealCoords, SEOUL_CITY_HALL } from './utils/geo';
 import { isSupabaseConfigured } from './supabase/client';
 import { createServerSupabaseClient } from './supabase/server';
+import { getPopularityMap, popularityScore } from './popularity';
 
 // 인메모리 캐시 설정 (행사 데이터 TTL: 6시간)
 const EVENTS_CACHE_TTL = 6 * 60 * 60 * 1000;
@@ -231,7 +232,7 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
 
   // 7. 정렬
   // - distance: 현재 위치와의 거리순
-  // - popular: TODO(phase5) - 행사 시작일이 가까운 순 + 출처 우선순위로 임시 대체
+  // - popular: 찜 수·조회 수 (lib/popularity.ts)
   // - rating: TODO(phase5) - 후기/별점 연결 전까지 비활성 (ratingAvailable: false)
   const sourcePriority: Record<string, number> = {
     seoul_reservation: 4,
@@ -251,45 +252,18 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
       return distA - distB;
     });
   } else if (sort === 'popular') {
-    if (supabaseAvailable) {
-      try {
-        const supabase = await createServerSupabaseClient();
-        if (supabase) {
-          const { data: favCounts } = await supabase
-            .from('favorites')
-            .select('event_id');
-          if (favCounts && favCounts.length > 0) {
-            const countMap = new Map<string, number>();
-            favCounts.forEach((f: { event_id: string }) => {
-              countMap.set(f.event_id, (countMap.get(f.event_id) || 0) + 1);
-            });
-            list = [...list].sort((a, b) => {
-              const cA = countMap.get(a.id) || 0;
-              const cB = countMap.get(b.id) || 0;
-              if (cA !== cB) return cB - cA;
-              return a.startDate.localeCompare(b.startDate);
-            });
-          }
-        }
-      } catch {
-        // fallback to default popular sort
-      }
-    }
-
-    if (!supabaseAvailable) {
-      list = [...list].sort((a, b) => {
-        // 1) 시작일이 오늘과 가까운 순
-        const diffA = Math.abs(new Date(a.startDate).getTime() - new Date(today).getTime());
-        const diffB = Math.abs(new Date(b.startDate).getTime() - new Date(today).getTime());
-        if (diffA !== diffB) {
-          return diffA - diffB;
-        }
-        // 2) 출처 우선순위
-        const prioA = sourcePriority[a.source] || 0;
-        const prioB = sourcePriority[b.source] || 0;
-        return prioB - prioA;
-      });
-    }
+    // 인기순: 찜 수×3 + 조회 수. 같으면 시작일이 오늘과 가까운 순 → 출처 우선순위
+    const popularity = await getPopularityMap();
+    const todayMs = new Date(today).getTime();
+    list = [...list].sort((a, b) => {
+      const pA = popularityScore(popularity.get(a.id));
+      const pB = popularityScore(popularity.get(b.id));
+      if (pA !== pB) return pB - pA;
+      const diffA = Math.abs(new Date(a.startDate).getTime() - todayMs);
+      const diffB = Math.abs(new Date(b.startDate).getTime() - todayMs);
+      if (diffA !== diffB) return diffA - diffB;
+      return (sourcePriority[b.source] || 0) - (sourcePriority[a.source] || 0);
+    });
   } else if (sort === 'rating') {
     if (supabaseAvailable) {
       try {

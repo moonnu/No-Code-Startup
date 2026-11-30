@@ -12,7 +12,8 @@ import { useToast } from '@/components/common/Toast';
 import { useAuth } from '@/components/auth/AuthContext';
 import { ReviewBottomSheet } from './ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
-import { addApplication } from '@/lib/applyStore';
+import { saveApplication } from '@/lib/applyStore';
+import { createClient } from '@/lib/supabase/client';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
 import {
@@ -63,6 +64,22 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
   const [myReview, setMyReview] = useState<ReviewItem | null>(null);
 
   // 1. 날씨 로드 (행사 좌표 기준)
+  // 조회 수 +1 (인기순·추천에 사용). 같은 탭에서 같은 행사는 한 번만 센다
+  useEffect(() => {
+    const key = `oneulmwohae_viewed_${event.id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      /* 저장소를 못 쓰면 그냥 센다 */
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+    supabase.rpc('increment_event_view', { p_event_id: event.id }).then(({ error }) => {
+      if (error) console.warn('조회 수 기록 실패:', error.message);
+    });
+  }, [event.id]);
+
   useEffect(() => {
     async function fetchWeather() {
       if (!event.lat || !event.lng) {
@@ -317,7 +334,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     if (!url) return;
     inTapRef.current = true;
     requireAuth(() => {
-      addApplication(event.id, url, eventSnapshot);
+      void saveApplication(event.id, url, eventSnapshot);
       if (inTapRef.current) {
         window.open(url, '_blank', 'noopener,noreferrer');
         showToast('신청 페이지를 열었어요. 내 활동에 기록했어요', 'success');

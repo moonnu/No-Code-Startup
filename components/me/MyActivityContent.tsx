@@ -26,7 +26,7 @@ import { ReviewBottomSheet } from '@/components/events/ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { InterestPickerSheet } from '@/components/home/InterestPickerSheet';
 import { useInterests } from '@/hooks/useInterests';
-import { ApplicationRecord, listApplications, removeApplication } from '@/lib/applyStore';
+import { ApplicationRecord, fetchApplications, deleteApplication } from '@/lib/applyStore';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 
 interface FavoriteItem {
@@ -84,8 +84,8 @@ export function MyActivityContent() {
       return;
     }
 
-    // 신청 내역은 아직 기기 저장 (TODO(integration): Supabase applications 테이블)
-    setApplications(listApplications());
+    // 신청 내역: 로그인 계정이면 DB, 임시 로그인이면 이 기기
+    fetchApplications().then(setApplications);
 
     // 임시 로그인(체험 모드): 이 기기에 저장된 데이터
     if (isDemoSession()) {
@@ -549,9 +549,9 @@ export function MyActivityContent() {
                         </a>
                         <button
                           type="button"
-                          onClick={() => {
-                            removeApplication(app.event_id);
-                            setApplications(listApplications());
+                          onClick={async () => {
+                            setApplications((prev) => prev.filter((a) => a.event_id !== app.event_id));
+                            await deleteApplication(app.event_id);
                           }}
                           aria-label="신청 기록 삭제"
                           className="w-11 h-11 flex items-center justify-center text-ink-300 hover:text-ink-700"

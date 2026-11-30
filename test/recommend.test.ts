@@ -184,3 +184,20 @@ test('추천 로직: 맑은 날씨에 야외 축제만 야외 문구를 사용�
 
   assert.match(sunnyOutdoor.reason, /맑은 날씨에 가기 좋은 야외/);
 });
+
+test('인기도(찜·조회)가 높으면 점수가 오르고, 찜 2명 이상이면 이유에 표시된다', () => {
+  const base = {
+    weatherCondition: 'sunny' as const,
+    userLat: SEOUL_CITY_HALL.lat,
+    userLng: SEOUL_CITY_HALL.lng,
+    interests: [],
+    isFallbackLocation: false,
+    todayStr: '2026-11-30',
+  };
+  const plain = calculateEventRecommendScore(mockIndoorEvent, base);
+  const popular = calculateEventRecommendScore(mockIndoorEvent, { ...base, popularity: { favorites: 4, views: 10 } });
+  assert.ok(popular.score > plain.score);
+  assert.ok(popular.score - plain.score <= 15, '인기도 가산점은 최대 15점');
+  assert.match(popular.reason, /찜 4명/);
+  assert.doesNotMatch(plain.reason, /찜/);
+});

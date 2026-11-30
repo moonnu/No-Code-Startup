@@ -131,6 +131,20 @@
 - Supabase가 연결되면 남아 있던 임시 로그인(체험 모드) 세션은 자동 종료
 - 미확인: 실제 가입·로그인 (계정 생성은 사용자가 직접 확인)
 
+## 16. 관심사·신청 내역 DB 저장 + 진짜 인기도 (2026-11-30)
+- 새 SQL: `supabase/migrations/20261130_applications_popularity.sql` (Supabase SQL Editor에서 실행)
+  - `applications` 테이블 + RLS(본인 것만)
+  - `event_views` 테이블(행사별 조회 수, 직접 접근 차단) + `increment_event_view(event_id)` 함수
+  - `event_popularity()` 함수: 행사별 찜 수·조회 수만 반환 (누가 찜했는지는 노출 안 함)
+- 관심사: 로그인하면 `profiles.interests`에 저장, 로그인 시 계정 값으로 맞춤(계정이 비어 있으면 기기 값을 올림)
+- 신청 내역: 로그인 계정이면 `applications` 테이블, 임시 로그인이면 기기. 기기에 남은 기록은 로그인 후 계정으로 이동
+- 인기도: 찜 1개 = 조회 3회. 행사 상세를 열 때 조회 수 +1(같은 탭에서 한 번만)
+  - 인기순 정렬: 인기 점수 → 시작일 가까운 순 → 출처 우선순위 (기존엔 Supabase 연결 시 정렬이 안 되던 문제도 해결)
+  - 홈 추천: 인기도 가산점 최대 15점, 찜 2명 이상이면 이유에 "· 찜 N명"
+  - 서버에서 1분 캐시 (`lib/popularity.ts`)
+- SQL 실행 전에도 앱은 기존처럼 동작(인기도 0, 신청 내역은 기기 저장)하도록 폴백
+- 테스트 14개 통과 (인기도 테스트 추가)
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.
