@@ -5,6 +5,7 @@ import { BottomSheet } from '@/components/common/BottomSheet';
 import { Icon } from '@/components/common/Icon';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorMessage, ensureProfile } from '@/lib/supabase/authHelpers';
+import { track } from '@/lib/analytics';
 
 /**
  * 소셜 로그인(카카오·구글) 연결 여부.
@@ -73,6 +74,7 @@ function LoginSheetBody({ onClose, onLoggedIn, onOAuthLogin, showDemoLogin, onDe
     }
     await ensureProfile(supabase, data.user);
     setBusy(false);
+    track('login', { props: { method: 'email' } });
     onLoggedIn('로그인했어요');
   };
 
@@ -106,6 +108,7 @@ function LoginSheetBody({ onClose, onLoggedIn, onOAuthLogin, showDemoLogin, onDe
     }
     await ensureProfile(supabase, data.user, nickname);
     setNewUserId(data.user.id);
+    track('signup', { props: { method: 'email' } });
     go('verify'); // 신규 회원 → 대학생 인증(선택)
   };
 

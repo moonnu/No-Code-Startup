@@ -161,6 +161,16 @@
 - 새 환경변수 `SEOUL_OPEN_API_KEY_CITYDATA` (`.env.example`에 이름만 추가, Vercel에도 등록 필요)
 - 스크린샷 `docs/screenshots/congestion/`
 
+## 19. 핵심 지표 기록 (2026-12-01)
+- 새 SQL: `supabase/migrations/20261201_analytics.sql`
+  - `analytics_events` 테이블: 누구나 insert만 가능, 읽기 불가 (회원 id는 본인 것만)
+  - `metrics_summary()` 함수: 지표 숫자만 반환 (샘플 회원 제외)
+- 기록하는 행동 (`lib/analytics.ts` → `track()`): app_open(방문당 1회), recommend_impression·recommend_click(홈 추천), search(검색어·필터), event_view, favorite_add, review_submit, apply_click, share, signup, login
+  - 이름·이메일·위치는 저장하지 않음. 기기별 무작위 anon_id + 방문별 session_id + (로그인 시) 회원 id
+- 지표 화면 `/stats` (하단 탭에는 없음, 검색엔진 색인 제외)
+  - 가입자 수, DAU/WAU/MAU, D7 리텐션(첫 방문 7~13일째 재방문), 추천 → 상세 전환율, 검색 후 상세 도달률, 찜·후기 수, 신청·공유, 14일 방문 그래프
+  - 제휴 쿠폰 사용은 "준비 중"
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.

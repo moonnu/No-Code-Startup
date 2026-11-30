@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { track } from '@/lib/analytics';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Event, EventCategory, EventSortType } from '@/lib/types';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -139,6 +140,23 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
       userLng,
     ]
   );
+
+  // 지표: 검색어나 필터로 찾았을 때 'search' (검색 후 상세 도달률의 분모)
+  useEffect(() => {
+    const active =
+      keywordParam || (categoryParam && categoryParam !== 'all') || districtParam || startDateParam || endDateParam || ageParam || placeParam;
+    if (!active) return;
+    track('search', {
+      props: {
+        keyword: keywordParam || null,
+        category: categoryParam !== 'all' ? categoryParam : null,
+        district: districtParam || null,
+        date: startDateParam || endDateParam ? `${startDateParam}~${endDateParam}` : null,
+        age: ageParam || null,
+        place: placeParam || null,
+      },
+    });
+  }, [keywordParam, categoryParam, districtParam, startDateParam, endDateParam, ageParam, placeParam]);
 
   // 쿼리 파라미터가 변경될 때 첫 페이지 다시 로드
   useEffect(() => {

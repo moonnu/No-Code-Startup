@@ -13,6 +13,7 @@ import { HeaderIconButton } from '@/components/layout/AppHeader';
 import { LocationPickerSheet } from './LocationPickerSheet';
 import { InterestPickerSheet } from './InterestPickerSheet';
 import { useInterests } from '@/hooks/useInterests';
+import { track } from '@/lib/analytics';
 import { calculateHaversineDistance, hasRealCoords } from '@/lib/utils/geo';
 
 /** YYYY-MM-DD (로컬 기준) */
@@ -143,7 +144,12 @@ export function HomeContent() {
       const res = await fetch(`/api/recommend?${q}`);
       if (!res.ok) throw new Error('추천 행사를 불러오지 못했습니다.');
       const data = await res.json();
-      setRecommendedEvents(data.events || []);
+      const list: RecommendEvent[] = data.events || [];
+      setRecommendedEvents(list);
+      // 지표: 추천 노출 (추천 → 상세 전환율의 분모)
+      if (list.length > 0) {
+        track('recommend_impression', { props: { ids: list.slice(0, 3).map((e) => e.id), interests: interestsKey || null } });
+      }
     } catch (err: unknown) {
       setRecError(err instanceof Error ? err.message : '일시적인 오류가 발생했습니다.');
     } finally {
@@ -334,7 +340,15 @@ export function HomeContent() {
             onAction={() => (window.location.href = '/events')}
           />
         ) : (
-          <div className="flex gap-3 px-5 scroll-px-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1">
+          <div
+            className="flex gap-3 px-5 scroll-px-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1"
+            onClickCapture={(e) => {
+              // 지표: 추천 카드 클릭 (추천 → 상세 전환율의 분자)
+              const href = (e.target as HTMLElement).closest('a')?.getAttribute('href') || '';
+              const m = href.match(/^\/events\/(.+)$/);
+              if (m) track('recommend_click', { eventId: decodeURIComponent(m[1]) });
+            }}
+          >
             {recommendedEvents.slice(0, 3).map((event) => (
               <EventCard
                 key={event.id}

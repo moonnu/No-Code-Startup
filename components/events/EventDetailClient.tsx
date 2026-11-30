@@ -14,6 +14,7 @@ import { ReviewBottomSheet } from './ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { saveApplication } from '@/lib/applyStore';
 import { CongestionSection } from './CongestionSection';
+import { track } from '@/lib/analytics';
 import { hasRealCoords } from '@/lib/utils/geo';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
@@ -68,6 +69,11 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
   const [myReview, setMyReview] = useState<ReviewItem | null>(null);
 
   // 1. 날씨 로드 (행사 좌표 기준)
+  // 지표: 상세 열람 (매번 기록 — 추천·검색 후 도달 계산용)
+  useEffect(() => {
+    track('event_view', { eventId: event.id, props: { category: event.category, source: event.source } });
+  }, [event.id, event.category, event.source]);
+
   // 조회 수 +1 (인기순·추천에 사용). 같은 탭에서 같은 행사는 한 번만 센다
   useEffect(() => {
     const key = `oneulmwohae_viewed_${event.id}`;
@@ -220,6 +226,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
 
       try {
         if (isDemoSession()) {
+          if (nextState) track('favorite_add', { eventId: event.id, props: { demo: true } });
           if (nextState) addDemoFavorite(event.id, eventSnapshot);
           else removeDemoFavorite(event.id);
           showToast(nextState ? '찜 목록에 저장했어요' : '찜 목록에서 삭제되었어요', 'success');
@@ -245,6 +252,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         });
 
         if (!res.ok) throw new Error('찜 상태 업데이트 실패');
+        if (nextState) track('favorite_add', { eventId: event.id });
         showToast(nextState ? '찜 목록에 저장했어요' : '찜 목록에서 삭제되었어요', 'success');
       } catch {
         setIsFavorite(!nextState); // 롤백
@@ -261,6 +269,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
       if (typeof window !== 'undefined') {
         await navigator.clipboard.writeText(window.location.href);
         showToast('링크를 복사했어요', 'success');
+        track('share', { eventId: event.id });
       }
     } catch {
       showToast('링크 복사에 실패했어요', 'error');
@@ -274,6 +283,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
         if (isDemoSession()) {
           upsertDemoReview(event.id, rating, content, eventSnapshot);
           showToast('후기를 등록했어요', 'success');
+          track('review_submit', { eventId: event.id, props: { rating, demo: true } });
           loadFavoritesAndReviews();
           return;
         }
@@ -299,6 +309,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
 
         if (!res.ok) throw new Error('후기 저장 실패');
         showToast('후기를 등록했어요', 'success');
+        track('review_submit', { eventId: event.id, props: { rating } });
         loadFavoritesAndReviews();
       } catch {
         showToast('후기 등록에 실패했어요', 'error');
@@ -339,6 +350,7 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     inTapRef.current = true;
     requireAuth(() => {
       void saveApplication(event.id, url, eventSnapshot);
+      track('apply_click', { eventId: event.id });
       if (inTapRef.current) {
         window.open(url, '_blank', 'noopener,noreferrer');
         showToast('신청 페이지를 열었어요. 내 활동에 기록했어요', 'success');
