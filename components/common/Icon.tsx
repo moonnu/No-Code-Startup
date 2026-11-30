@@ -38,7 +38,8 @@ export type IconName =
   | 'pencil'
   | 'trash'
   | 'school'
-  | 'logout';
+  | 'logout'
+  | 'check';
 
 interface IconProps {
   name: IconName;
@@ -229,6 +230,7 @@ const paths: Record<IconName, (filled: boolean) => React.ReactNode> = {
       <path d="M10 8l-4 4 4 4M6 12h10" />
     </>
   ),
+  check: () => <path d="m5 12.5 4.5 4.5L19 7.5" />,
 };
 
 export function Icon({ name, className = 'w-6 h-6', filled = false, strokeWidth = 1.8, title }: IconProps) {

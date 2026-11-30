@@ -1,5 +1,5 @@
 import { Event, RecommendEvent, RecommendResult, WeatherCondition, WeatherInfo } from './types';
-import { calculateHaversineDistance, SEOUL_CITY_HALL } from './utils/geo';
+import { calculateHaversineDistance, formatDistance, hasRealCoords, SEOUL_CITY_HALL } from './utils/geo';
 import { getKSTDateTime } from './utils/date';
 
 export interface RecommendOptions {
@@ -113,7 +113,7 @@ export function calculateEventRecommendScore(
 
   // 3. 거리 점수 (위치 폴백이 아닐 때만 적극 반영)
   const distance = calculateHaversineDistance(userLat, userLng, event.lat, event.lng);
-  const distanceLabel = `약 ${distance.toFixed(1)}km`;
+  const distanceLabel = `약 ${formatDistance(distance)}`;
   if (!isFallbackLocation) {
     if (distance <= 3) {
       score += 25;
@@ -153,7 +153,8 @@ export function calculateEventRecommendScore(
   // - 카테고리 '기타'는 문장에 포함하지 않음
   // - 거리는 km 소수 첫째 자리 표시
   const categoryLabel = event.category !== '기타' ? event.category : '';
-  const distancePart = !isFallbackLocation ? ` (${distanceLabel})` : '';
+  // 좌표가 없어 시청 좌표로 대체된 행사는 거리를 표시하지 않는다
+  const distancePart = !isFallbackLocation && hasRealCoords(event) ? ` (${distanceLabel})` : '';
 
   let finalReason: string;
   if (reasonParts.length > 0) {

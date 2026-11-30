@@ -98,6 +98,16 @@
 
 ---
 
+## 13. 관심사 설정 (2026-11-30)
+- 정보구조도·린 캔버스의 "관심사 반영 추천"을 채움. 로그인 없이 쓸 수 있도록 이 기기(localStorage)에 저장.
+- 관심사 목록: 분야(전시·공연·축제·교육·체험) + 주제(미술·사진·음악·클래식·국악·연극·뮤지컬·영화·역사·독서·공예·과학) — `lib/interests.ts`
+- 홈 "오늘의 추천" 아래에 관심사 칩 + 바꾸기 버튼, 미설정 시 "관심사를 고르면 더 잘 맞춰드려요" 버튼 → `InterestPickerSheet`
+- 내 활동 설정에 "관심사" 행 추가 (같은 시트 사용)
+- 홈이 `/api/recommend?interests=...`로 전달 → 추천 이유에 "관심사(미술) 일치" 표시
+- 추천 이유의 거리 표기를 `formatDistance`로 통일하고, 좌표 없는 행사는 거리 생략
+- 확인: 관심사 없음/미술·사진/공연·음악으로 API 결과가 바뀌는 것 확인, tsc·테스트 13개·빌드 통과, 스크린샷 `docs/screenshots/interests/`
+- TODO(integration): Supabase 연결 후 profiles.interests에 저장해 기기 간 동기화
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.

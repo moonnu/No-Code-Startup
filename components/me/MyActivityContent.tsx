@@ -24,6 +24,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Skeleton } from '@/components/common/Skeleton';
 import { ReviewBottomSheet } from '@/components/events/ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
+import { InterestPickerSheet } from '@/components/home/InterestPickerSheet';
+import { useInterests } from '@/hooks/useInterests';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 
 interface FavoriteItem {
@@ -64,6 +66,8 @@ export function MyActivityContent() {
 
   // 프로필 수정 모달 상태
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const { interests } = useInterests();
+  const [isInterestOpen, setIsInterestOpen] = useState(false);
   const [editNickname, setEditNickname] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -517,6 +521,12 @@ export function MyActivityContent() {
           <h2 className="px-4 pt-3 pb-1 text-[13px] font-bold text-ink-500">설정</h2>
           <SettingRow icon="pencil" label="프로필 수정" onClick={() => setIsEditProfileOpen(true)} />
           <SettingRow
+            icon="compass"
+            label="관심사"
+            trailing={interests.length === 0 ? '설정 안 함' : interests.length <= 2 ? interests.join(', ') : `${interests.slice(0, 2).join(', ')} 외 ${interests.length - 2}개`}
+            onClick={() => setIsInterestOpen(true)}
+          />
+          <SettingRow
             icon="school"
             label="대학생 인증"
             trailing={studentLabel}
@@ -526,6 +536,8 @@ export function MyActivityContent() {
         </div>
       </div>
 
+
+      <InterestPickerSheet isOpen={isInterestOpen} onClose={() => setIsInterestOpen(false)} current={interests} />
 
       {/* 프로필 수정 바텀시트 */}
       <BottomSheet

@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Icon, IconName } from '@/components/common/Icon';
 import { HeaderIconButton } from '@/components/layout/AppHeader';
 import { LocationPickerSheet } from './LocationPickerSheet';
+import { InterestPickerSheet } from './InterestPickerSheet';
+import { useInterests } from '@/hooks/useInterests';
 import { calculateHaversineDistance, hasRealCoords } from '@/lib/utils/geo';
 
 /** YYYY-MM-DD (로컬 기준) */
@@ -93,6 +95,9 @@ function SectionTitle({ title, sub, href }: { title: string; sub?: string; href?
 export function HomeContent() {
   const { lat, lng, isFallback, fallbackReason, loading: geoLoading, label: locationLabel, manualDistrict } = useGeolocation();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const { interests, ready: interestsReady } = useInterests();
+  const [isInterestOpen, setIsInterestOpen] = useState(false);
+  const interestsKey = interests.join(',');
 
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
@@ -133,7 +138,9 @@ export function HomeContent() {
     setRecLoading(true);
     setRecError(null);
     try {
-      const res = await fetch(`/api/recommend?lat=${lat}&lng=${lng}`);
+      const q = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+      if (interestsKey) q.set('interests', interestsKey);
+      const res = await fetch(`/api/recommend?${q}`);
       if (!res.ok) throw new Error('추천 행사를 불러오지 못했습니다.');
       const data = await res.json();
       setRecommendedEvents(data.events || []);
@@ -142,11 +149,11 @@ export function HomeContent() {
     } finally {
       setRecLoading(false);
     }
-  }, [lat, lng]);
+  }, [lat, lng, interestsKey]);
 
   useEffect(() => {
-    if (!geoLoading) fetchRecommend();
-  }, [geoLoading, fetchRecommend]);
+    if (!geoLoading && interestsReady) fetchRecommend();
+  }, [geoLoading, interestsReady, fetchRecommend]);
 
   // 가까운 무료 행사 (실패 시 섹션만 숨김)
   useEffect(() => {
@@ -272,7 +279,45 @@ export function HomeContent() {
 
       {/* 오늘의 추천 3개 */}
       <section className="pt-6">
-        <SectionTitle title="오늘의 추천" sub="위치·날씨를 보고 골랐어요" href="/events" />
+        <SectionTitle
+          title="오늘의 추천"
+          sub={interests.length > 0 ? '관심사·위치·날씨를 보고 골랐어요' : '위치·날씨를 보고 골랐어요'}
+          href="/events"
+        />
+
+        {/* 관심사: 고르면 추천에 바로 반영 */}
+        <div className="flex gap-2 px-5 scroll-px-5 overflow-x-auto scrollbar-none mb-3 -mt-1">
+          {interests.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => setIsInterestOpen(true)}
+              className="h-9 px-3.5 rounded-full border border-dashed border-brand-200 bg-brand-50 text-brand-700 text-[13px] font-semibold inline-flex items-center gap-1 shrink-0"
+            >
+              <Icon name="plus" className="w-4 h-4" strokeWidth={2.2} />
+              관심사를 고르면 더 잘 맞춰드려요
+            </button>
+          ) : (
+            <>
+              {interests.map((it) => (
+                <span
+                  key={it}
+                  className="h-9 px-3.5 rounded-full bg-brand-50 text-brand-700 text-[13px] font-semibold inline-flex items-center shrink-0"
+                >
+                  #{it}
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={() => setIsInterestOpen(true)}
+                aria-label="관심사 바꾸기"
+                className="h-9 px-3 rounded-full border border-line text-ink-700 text-[13px] font-semibold inline-flex items-center gap-1 shrink-0"
+              >
+                <Icon name="pencil" className="w-3.5 h-3.5" />
+                바꾸기
+              </button>
+            </>
+          )}
+        </div>
 
         {recLoading ? (
           <div className="flex gap-3 px-5 overflow-hidden">
@@ -334,6 +379,8 @@ export function HomeContent() {
           </Link>
         </div>
       </div>
+
+      <InterestPickerSheet isOpen={isInterestOpen} onClose={() => setIsInterestOpen(false)} current={interests} />
 
       <LocationPickerSheet
         isOpen={isPickerOpen}
