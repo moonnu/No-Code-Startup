@@ -119,6 +119,18 @@
 - TODO(integration): 신청 기록은 이 기기(localStorage) 저장 → Supabase applications 테이블로 이전
 - 스크린샷 `docs/screenshots/apply-weather/`
 
+## 15. Supabase 연결 + 이메일 로그인 (2026-11-30)
+- Supabase 프로젝트 생성·스키마 실행·`.env.local` 연결 완료 (anon/publishable 키로 profiles·favorites·reviews 접근 확인)
+- 소셜 로그인 대신 이메일 + 비밀번호 로그인을 먼저 도입 (사용자 결정). 카카오·구글 버튼은 "SNS 로그인 (준비 중)"으로 남김 — `SOCIAL_LOGIN_READY` (TODO(integration))
+- 로그인 시트(`components/auth/LoginSheet.tsx`): 로그인 / 회원가입(닉네임·이메일·비밀번호) / 대학생 인증(선택·건너뛰기) / 비밀번호 찾기
+  - 로그인·가입 후 로그인 전에 누르던 기능(찜·후기·신청)을 이어서 실행 → 정보구조도의 "원래 기능으로 복귀" 유지
+  - 가입 직후 profiles 행 생성(`ensureProfile`) — 찜·후기 FK 때문에 필수
+  - Supabase "Confirm email"이 켜져 있으면 "메일을 확인해 주세요" 안내 → 메일 링크 → `/auth/callback` → 신규면 `/onboarding`
+- 비밀번호 재설정: 메일 링크 → `/auth/callback?next=/auth/reset` → `/auth/reset`에서 새 비밀번호 저장
+- `/auth/callback`의 `next`를 앱 내부 경로만 허용 (외부 사이트로 리다이렉트 방지)
+- Supabase가 연결되면 남아 있던 임시 로그인(체험 모드) 세션은 자동 종료
+- 미확인: 실제 가입·로그인 (계정 생성은 사용자가 직접 확인)
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.

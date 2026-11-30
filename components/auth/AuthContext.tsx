@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { User } from '@supabase/supabase-js';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { useToast } from '@/components/common/Toast';
-import { BottomSheet } from '@/components/common/BottomSheet';
+import { LoginSheet } from './LoginSheet';
 import { DemoUser, getDemoUser, startDemoSession, endDemoSession } from '@/lib/demoStore';
 
 export interface PendingAction {
@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isConfigured = isSupabaseConfigured();
   const [isDemo, setIsDemo] = useState(false);
-  // 소셜 로그인 연동 전에는 임시 로그인 버튼을 보여준다
+  // Supabase가 연결되지 않았을 때만 임시 로그인(체험 모드)을 보여준다 (연결되면 이메일 로그인)
   // TODO(integration): Supabase(카카오·구글) 연결 후에는 체험 모드를 끄려면 이 조건만 바꾸면 된다
   const showDemoLogin = !isConfigured;
   // 로그인 전에 누른 기능(찜·후기 등)을 임시 로그인 직후 그대로 실행하기 위해 보관
@@ -62,8 +62,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // 세션 확인 및 구독
   useEffect(() => {
-    // 체험 모드 세션이 있으면 그걸로 로그인 상태 복원
-    const demo = getDemoUser();
+    // 체험 모드 세션이 있으면 그걸로 로그인 상태 복원 (Supabase가 연결되면 체험 세션은 끝낸다)
+    if (isConfigured) endDemoSession();
+    const demo = isConfigured ? null : getDemoUser();
     if (demo) {
       setUser(toUser(demo));
       setIsDemo(true);
@@ -160,12 +161,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(toUser(demo));
     setIsDemo(true);
     setIsLoginModalOpen(false);
-    showToast('임시 로그인했어요', 'success');
 
     const pending = pendingCallbackRef.current;
     pendingCallbackRef.current = null;
     clearPendingAction();
     if (pending) setTimeout(pending, 0);
+    else showToast('임시 로그인했어요', 'success');
+  };
+
+  // 이메일 로그인/가입 완료: 시트를 닫고 로그인 전에 누르던 기능(찜·후기·신청)을 이어서 실행
+  const handleLoggedIn = async (message: string) => {
+    const supabase = createClient();
+    if (supabase) {
+      const { data } = await supabase.auth.getUser();
+      if (data.user) setUser(data.user);
+    }
+    setIsLoginModalOpen(false);
+
+    const pending = pendingCallbackRef.current;
+    pendingCallbackRef.current = null;
+    clearPendingAction();
+    // 누르던 기능이 있으면 그 기능의 완료 알림(예: "찜 목록에 저장했어요") 하나만 보여준다
+    if (pending) setTimeout(pending, 0);
+    else showToast(message, 'success');
   };
 
   const handleOAuthLogin = async (provider: 'google' | 'kakao') => {
@@ -231,100 +249,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
 
-      {/* 소셜 로그인 선택 바텀시트 */}
-      <BottomSheet
+      {/* 로그인 바텀시트: 이메일 로그인·회원가입 (Supabase 미연결 시 임시 로그인) */}
+      <LoginSheet
         isOpen={isLoginModalOpen}
         onClose={() => {
           setIsLoginModalOpen(false);
           pendingCallbackRef.current = null;
         }}
-        title="간편 로그인"
-      >
-        <div className="space-y-4 py-2">
-          <div className="text-center space-y-1">
-            <p className="text-sm font-bold text-ink-900">
-              로그인하고 모든 혜택을 누려보세요!
-            </p>
-            <p className="text-xs text-ink-500">
-              찜하기, 후기 작성, 대학생 인증 혜택을 이용하실 수 있어요.
-            </p>
-          </div>
-
-          {authError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 text-center font-medium">
-              {authError}
-            </div>
-          )}
-
-          {showDemoLogin && (
-            <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 space-y-3">
-              <div>
-                <p className="text-[15px] font-bold text-brand-700">임시 로그인으로 먼저 써보기</p>
-                <p className="mt-0.5 text-[13px] text-ink-700 leading-relaxed">
-                  소셜 로그인 준비 중이에요. 찜·후기는 이 기기에만 저장돼요.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleDemoLogin}
-                className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold transition-all active:scale-[0.99]"
-              >
-                임시 로그인
-              </button>
-            </div>
-          )}
-
-          <div className={`space-y-2.5 pt-2 ${showDemoLogin ? 'opacity-50' : ''}`}>
-            {showDemoLogin && (
-              <p className="text-[12px] text-ink-500 text-center">카카오·구글 로그인은 준비 중이에요</p>
-            )}
-            {/* 카카오 로그인 버튼 */}
-            <button
-              type="button"
-              onClick={() => handleOAuthLogin('kakao')}
-              disabled={showDemoLogin}
-              className="w-full min-h-[48px] bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 3C6.477 3 2 6.477 2 10.767c0 2.76 1.87 5.176 4.675 6.486l-.97 3.652c-.085.32.257.575.524.394l4.316-2.905c.477.054.965.083 1.455.083 5.523 0 10-3.477 10-7.71C22 6.477 17.523 3 12 3z" />
-              </svg>
-              <span>카카오로 시작하기</span>
-            </button>
-
-            {/* 구글 로그인 버튼 */}
-            <button
-              type="button"
-              onClick={() => handleOAuthLogin('google')}
-              disabled={showDemoLogin}
-              className="w-full min-h-[48px] bg-white hover:bg-surface text-ink-700 border border-line font-bold text-sm rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all active:scale-[0.99]"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                />
-              </svg>
-              <span>Google로 시작하기</span>
-            </button>
-          </div>
-
-          <p className="text-[11px] text-ink-500 text-center pt-2">
-            로그인 시 서비스 이용약관 및 개인정보 처리방침에 동의하게 됩니다.
-          </p>
-        </div>
-      </BottomSheet>
+        onLoggedIn={handleLoggedIn}
+        onOAuthLogin={handleOAuthLogin}
+        showDemoLogin={showDemoLogin}
+        onDemoLogin={handleDemoLogin}
+        authError={authError}
+      />
     </AuthContext.Provider>
   );
 }

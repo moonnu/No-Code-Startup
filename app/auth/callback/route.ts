@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { ensureProfile } from '@/lib/supabase/authHelpers';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
-  const next = requestUrl.searchParams.get('next') || '/';
+  // 다른 사이트로 보내는 것을 막기 위해 앱 내부 경로만 허용
+  const nextRaw = requestUrl.searchParams.get('next') || '/';
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/';
 
   if (!code) {
     return NextResponse.redirect(new URL('/?error=missing_code', request.url));
@@ -23,30 +26,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/?error=auth_failed', request.url));
   }
 
-  const user = data.user;
-
-  // profiles 테이블 확인
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, nickname')
-    .eq('id', user.id)
-    .single();
-
-  if (!profile) {
-    // 신규 회원: 기본 프로필 생성 후 /onboarding 이동
-    const defaultNickname =
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.email?.split('@')[0] ||
-      '대학생';
-
-    await supabase.from('profiles').insert({
-      id: user.id,
-      email: user.email,
-      nickname: defaultNickname,
-      student_verified: 'none',
-    });
-
+  // 신규 회원(프로필 없음)이면 프로필 생성 후 대학생 인증(선택) 화면으로
+  const isNew = await ensureProfile(supabase, data.user);
+  if (isNew) {
     return NextResponse.redirect(
       new URL(`/onboarding?returnTo=${encodeURIComponent(next)}`, request.url)
     );

@@ -19,7 +19,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((message: string, type: 'info' | 'success' | 'error' = 'info') => {
     const id = `${Date.now()}_${Math.random()}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
+    // 알림은 한 번에 하나만: 새 알림이 오면 이전 알림을 바꿔치기한다
+    setToasts([{ id, message, type }]);
 
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));

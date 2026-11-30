@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { SEOUL_CITY_HALL, isInSeoulArea } from '@/lib/utils/geo';
 import { SEOUL_DISTRICT_CENTERS } from '@/lib/constants';
 
@@ -55,7 +55,15 @@ export function useGeolocation() {
     manualDistrict: null,
   });
 
+  // 가장 최근 요청만 반영하고, 권한 질문에 답이 없을 때를 대비한 대기 타이머
+  const requestIdRef = useRef(0);
+  const waitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const requestLocation = useCallback(() => {
+    const requestId = ++requestIdRef.current;
+    if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
+    const isStale = () => requestId !== requestIdRef.current;
+
     // 1) 직접 고른 자치구가 있으면 GPS를 묻지 않고 그 좌표를 쓴다
     const manual = readManualDistrict();
     if (manual) {
@@ -87,8 +95,29 @@ export function useGeolocation() {
 
     setState((prev) => ({ ...prev, loading: true, manualDistrict: null }));
 
+    // 브라우저는 사용자가 위치 권한 질문에 답하지 않으면 끝없이 기다린다.
+    // 6초가 지나면 서울시청 기준으로 먼저 보여주고, 나중에 위치가 오면 그때 바꾼다.
+    waitTimerRef.current = setTimeout(() => {
+      if (isStale()) return;
+      setState((prev) =>
+        prev.loading
+          ? {
+              lat: SEOUL_CITY_HALL.lat,
+              lng: SEOUL_CITY_HALL.lng,
+              isFallback: true,
+              fallbackReason: '위치 확인이 늦어져 서울시청 기준으로 보여드려요',
+              loading: false,
+              error: 'Geolocation pending',
+              manualDistrict: null,
+            }
+          : prev
+      );
+    }, 6000);
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (isStale()) return;
+        if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
         const userLat = position.coords.latitude;
         const userLng = position.coords.longitude;
 
@@ -115,6 +144,8 @@ export function useGeolocation() {
         }
       },
       (err) => {
+        if (isStale()) return;
+        if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
         let reason = '위치 권한이 꺼져 있어 서울시청 기준으로 보여드려요';
         if (err.code === err.PERMISSION_DENIED) {
           reason = '위치 접근이 거부되어 서울시청 기준으로 보여드려요';
@@ -143,7 +174,10 @@ export function useGeolocation() {
   useEffect(() => {
     requestLocation();
     window.addEventListener(CHANGE_EVENT, requestLocation);
-    return () => window.removeEventListener(CHANGE_EVENT, requestLocation);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, requestLocation);
+      if (waitTimerRef.current) clearTimeout(waitTimerRef.current);
+    };
   }, [requestLocation]);
 
   /** 표시용 이름: "마포구" / "내 주변" / "서울시청" */
