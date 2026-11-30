@@ -32,6 +32,8 @@ interface ReviewItem {
   content: string;
   user_id?: string;
   user_name?: string;
+  /** 시연용 예시 후기 (supabase/seed/sample_reviews.sql) */
+  is_sample?: boolean;
   created_at: string;
 }
 
@@ -619,7 +621,14 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
                       {(rev.user_name || '대')[0]}
                     </span>
                     <div>
-                      <p className="text-[14px] font-semibold text-ink-900">{rev.user_name || '대학생 회원'}</p>
+                      <p className="flex items-center gap-1.5 text-[14px] font-semibold text-ink-900">
+                        {rev.user_name || '대학생 회원'}
+                        {rev.is_sample && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-surface text-ink-500 text-[11px] font-semibold">
+                            예시 후기
+                          </span>
+                        )}
+                      </p>
                       <p className="flex items-center gap-1 text-[12px] text-ink-500">
                         <span className="flex text-amber-400" aria-label={`별점 ${rev.rating}점`}>
                           {Array.from({ length: 5 }).map((_, i) => (

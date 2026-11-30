@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
   if (eventId) {
     const { data: reviews, error } = await supabase
       .from('reviews')
-      .select('id, user_id, rating, content, created_at, updated_at')
+      .select('*') // is_sample(예시 후기) 컬럼이 없어도 동작하도록 전체 선택
       .eq('event_id', eventId)
       .order('created_at', { ascending: false });
 

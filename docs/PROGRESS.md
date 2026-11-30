@@ -145,6 +145,13 @@
 - SQL 실행 전에도 앱은 기존처럼 동작(인기도 0, 신청 내역은 기기 저장)하도록 폴백
 - 테스트 14개 통과 (인기도 테스트 추가)
 
+## 17. 예시 후기(샘플 데이터) (2026-11-30)
+- `supabase/seed/sample_reviews.sql`: 로그인 불가 샘플 회원 6명(*@sample.oneulmwohae.invalid) + 진행 중인 실제 행사 11개에 후기 28개
+  - `reviews.is_sample` 컬럼 추가, 상세 화면 후기에 회색 "예시 후기" 라벨
+  - 여러 번 실행해도 중복으로 쌓이지 않음
+- `supabase/seed/remove_sample_reviews.sql`: 샘플 회원 삭제 → 프로필·후기·찜이 함께 삭제 (실제 회원 데이터는 그대로)
+- 후기 API는 `select('*')`로 바꿔 SQL 실행 전에도 오류 없이 동작
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.
