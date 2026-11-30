@@ -33,6 +33,8 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
   const startDateParam = searchParams.get('startDate') || '';
   const endDateParam = searchParams.get('endDate') || '';
   const ageParam = searchParams.get('age') || '';
+  const placeRaw = searchParams.get('place');
+  const placeParam: '' | 'indoor' | 'outdoor' = placeRaw === 'indoor' || placeRaw === 'outdoor' ? placeRaw : '';
   const sortParam = (searchParams.get('sort') as EventSortType) || 'distance';
   const viewParam = (searchParams.get('view') as 'list' | 'map') || initialViewMode;
 
@@ -92,6 +94,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
         if (startDateParam) query.set('startDate', startDateParam);
         if (endDateParam) query.set('endDate', endDateParam);
         if (ageParam) query.set('age', ageParam);
+        if (placeParam) query.set('place', placeParam);
         query.set('sort', sortParam);
         query.set('lat', String(userLat));
         query.set('lng', String(userLng));
@@ -130,6 +133,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
       startDateParam,
       endDateParam,
       ageParam,
+      placeParam,
       sortParam,
       userLat,
       userLng,
@@ -148,6 +152,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
     startDateParam,
     endDateParam,
     ageParam,
+    placeParam,
     sortParam,
     userLat,
     userLng,
@@ -202,6 +207,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
       startDate: values.startDate || null,
       endDate: values.endDate || null,
       age: values.age || null,
+      place: values.place || null,
     });
   };
 
@@ -240,6 +246,14 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
       key: 'age',
       label: ageParam,
       onRemove: () => updateQueryParams({ age: null }),
+    });
+  }
+
+  if (placeParam) {
+    activeChips.push({
+      key: 'place',
+      label: placeParam === 'indoor' ? '실내 (비·추위 OK)' : '야외 (맑은 날)',
+      onRemove: () => updateQueryParams({ place: null }),
     });
   }
 
@@ -479,6 +493,7 @@ export function EventListContent({ initialViewMode = 'list' }: EventListContentP
           startDate: startDateParam,
           endDate: endDateParam,
           age: ageParam,
+          place: placeParam,
         }}
         onApply={handleApplyFilter}
       />

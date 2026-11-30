@@ -15,6 +15,8 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate') || undefined;
     const endDate = searchParams.get('endDate') || undefined;
     const age = searchParams.get('age') || undefined;
+    const placeParam = searchParams.get('place');
+    const place = placeParam === 'indoor' || placeParam === 'outdoor' ? placeParam : undefined;
     const sort = (searchParams.get('sort') as EventSortType) || 'popular';
 
     const latParam = searchParams.get('lat');
@@ -35,6 +37,7 @@ export async function GET(request: NextRequest) {
       startDate,
       endDate,
       age,
+      place,
       sort,
       lat,
       lng,

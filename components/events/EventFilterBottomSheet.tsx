@@ -13,6 +13,8 @@ export interface FilterValues {
   startDate: string;
   endDate: string;
   age: string;
+  /** 날씨 맞춤: '' 전체 | indoor | outdoor */
+  place: '' | 'indoor' | 'outdoor';
 }
 
 interface EventFilterBottomSheetProps {
@@ -42,6 +44,7 @@ export function EventFilterBottomSheet({
       startDate: '',
       endDate: '',
       age: '',
+      place: '',
     });
   };
 
@@ -85,6 +88,43 @@ export function EventFilterBottomSheet({
               요금 미확인 포함
             </button>
           </div>
+        </section>
+
+        {/* 날씨 맞춤 */}
+        <section>
+          <SectionLabel>날씨 맞춤</SectionLabel>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { key: '', label: '상관없음', icon: null },
+                { key: 'indoor', label: '실내', icon: 'rain' },
+                { key: 'outdoor', label: '야외', icon: 'sun' },
+              ] as const
+            ).map((opt) => {
+              const active = values.place === opt.key;
+              return (
+                <button
+                  key={opt.key || 'any'}
+                  type="button"
+                  onClick={() => setValues((v) => ({ ...v, place: opt.key }))}
+                  aria-pressed={active}
+                  className={`h-11 rounded-xl text-sm font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors ${
+                    active ? 'bg-ink-900 text-white border-ink-900' : 'bg-white text-ink-700 border-line hover:bg-surface'
+                  }`}
+                >
+                  {opt.icon && <Icon name={opt.icon} className="w-[18px] h-[18px]" />}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[12px] text-ink-500">
+            {values.place === 'indoor'
+              ? '비가 오거나 추운 날에도 편하게 갈 수 있는 전시·공연·강좌'
+              : values.place === 'outdoor'
+              ? '맑은 날 즐기기 좋은 축제·공원·광장 행사'
+              : '비·추위엔 실내, 맑은 날엔 야외를 골라보세요'}
+          </p>
         </section>
 
         {/* 분야 */}

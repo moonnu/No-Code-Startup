@@ -1,4 +1,5 @@
 import { fetchKcisaById, fetchKcisaEvents } from './sources/kcisa';
+import { isIndoorEvent, isOutdoorEvent } from './recommend';
 import { fetchKopisById, fetchKopisEvents } from './sources/kopis';
 import { fetchSeoulCultureById, fetchSeoulCultureEvents } from './sources/seoulCulture';
 import {
@@ -168,6 +169,7 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
     startDate,
     endDate,
     age,
+    place,
     sort = 'popular',
     lat = SEOUL_CITY_HALL.lat,
     lng = SEOUL_CITY_HALL.lng,
@@ -218,6 +220,13 @@ export async function getEvents(params: EventQueryParams = {}): Promise<EventLis
   if (age && age.trim()) {
     const ageKw = age.trim().toLowerCase();
     list = list.filter((e) => e.targetAge && e.targetAge.toLowerCase().includes(ageKw));
+  }
+
+  // 6-1. 날씨 맞춤 (실내/야외) — 추천과 같은 판별 기준 사용
+  if (place === 'indoor') {
+    list = list.filter((e) => isIndoorEvent(e) && !isOutdoorEvent(e));
+  } else if (place === 'outdoor') {
+    list = list.filter((e) => isOutdoorEvent(e));
   }
 
   // 7. 정렬

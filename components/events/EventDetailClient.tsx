@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Event, NearbyPlace, WeatherInfo } from '@/lib/types';
 import { PriceBadge } from '@/components/common/PriceBadge';
 import { Badge } from '@/components/common/Badge';
@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/common/Skeleton';
 import { useToast } from '@/components/common/Toast';
 import { useAuth } from '@/components/auth/AuthContext';
 import { ReviewBottomSheet } from './ReviewBottomSheet';
+import { BottomSheet } from '@/components/common/BottomSheet';
+import { addApplication } from '@/lib/applyStore';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
 import {
@@ -303,8 +305,28 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
     }
   };
 
-  // 신청하기 링크
+  // 신청하기 링크 (예약 링크가 없으면 원문 보기 — 열람은 로그인 없이)
   const targetApplyUrl = event.reservationUrl || event.originalUrl;
+
+  // 신청하기: 로그인 확인 → 내 활동에 기록 → 신청 페이지 열기
+  // 로그인 직후에는 브라우저가 새 창 열기를 막을 수 있어 이동 버튼이 있는 안내 시트를 띄운다
+  const [applyReadyOpen, setApplyReadyOpen] = useState(false);
+  const inTapRef = useRef(false);
+  const handleApply = () => {
+    const url = event.reservationUrl;
+    if (!url) return;
+    inTapRef.current = true;
+    requireAuth(() => {
+      addApplication(event.id, url, eventSnapshot);
+      if (inTapRef.current) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast('신청 페이지를 열었어요. 내 활동에 기록했어요', 'success');
+      } else {
+        setApplyReadyOpen(true);
+      }
+    }, { actionName: 'apply', eventId: event.id });
+    inTapRef.current = false;
+  };
 
   const imgSrc = !imgError && event.imageUrl
     ? normalizeImageUrl(event.imageUrl)
@@ -372,18 +394,17 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
 
       {/* 신청 안내 띠 */}
       {event.reservationUrl && (
-        <a
-          href={event.reservationUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="flex items-center justify-between gap-2 px-5 h-12 bg-brand-50 text-brand-700 text-[14px] font-semibold"
+        <button
+          type="button"
+          onClick={handleApply}
+          className="w-full flex items-center justify-between gap-2 px-5 h-12 bg-brand-50 text-brand-700 text-[14px] font-semibold"
         >
           <span className="flex items-center gap-2">
             <Icon name="ticket" className="w-5 h-5" />
             미리 신청하면 바로 입장할 수 있어요
           </span>
           <Icon name="chevron-right" className="w-5 h-5" />
-        </a>
+        </button>
       )}
 
       {/* 기본 정보 */}
@@ -646,14 +667,22 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
           >
             {myReview ? '후기 수정' : '후기 쓰기'}
           </button>
-          {targetApplyUrl ? (
+          {event.reservationUrl ? (
+            <button
+              type="button"
+              onClick={handleApply}
+              className="flex-1 h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
+            >
+              신청하기
+            </button>
+          ) : targetApplyUrl ? (
             <a
               href={targetApplyUrl}
               target="_blank"
               rel="noreferrer noopener"
               className="flex-1 h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition-all"
             >
-              {event.reservationUrl ? '신청하기' : '원문 보기'}
+              원문 보기
             </a>
           ) : (
             <button
@@ -666,6 +695,25 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
           )}
         </div>
       </div>
+
+      {/* 로그인 직후 신청 페이지 이동 안내 */}
+      <BottomSheet isOpen={applyReadyOpen} onClose={() => setApplyReadyOpen(false)} title="신청 페이지로 이동할게요">
+        <div className="space-y-4">
+          <p className="text-[14px] text-ink-700 leading-relaxed">
+            내 활동의 <b>신청 내역</b>에 기록했어요. 실제 신청은 예약 페이지에서 마무리해 주세요.
+          </p>
+          <a
+            href={event.reservationUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            onClick={() => setApplyReadyOpen(false)}
+            className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[16px] font-bold flex items-center justify-center gap-1.5"
+          >
+            신청 페이지 열기
+            <Icon name="external" className="w-[18px] h-[18px]" />
+          </a>
+        </div>
+      </BottomSheet>
 
       <ReviewBottomSheet
         isOpen={isReviewSheetOpen}

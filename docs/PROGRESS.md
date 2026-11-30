@@ -108,6 +108,17 @@
 - 확인: 관심사 없음/미술·사진/공연·음악으로 API 결과가 바뀌는 것 확인, tsc·테스트 13개·빌드 통과, 스크린샷 `docs/screenshots/interests/`
 - TODO(integration): Supabase 연결 후 profiles.interests에 저장해 기기 간 동기화
 
+## 14. 날씨 필터·신청 로그인/기록 (2026-11-30)
+- 날씨 맞춤 필터: 상세 필터에 "상관없음 / 실내 / 야외" 추가 → `/api/events?place=indoor|outdoor`. 판별은 추천과 같은 `isIndoorEvent`/`isOutdoorEvent` 사용 (실내는 야외 판정 행사 제외)
+  - 확인: 무료 419건 → 실내 238건 / 야외 163건
+- 신청하기: 예약 링크가 있는 행사는 로그인 확인 → 내 활동 "신청" 탭에 기록 → 신청 페이지 열기 (정보구조도의 로그인 지점과 일치)
+  - 로그인 직후에는 브라우저 팝업 차단을 피하려고 "신청 페이지 열기" 버튼이 있는 안내 시트를 띄움
+  - 예약 링크가 없는 행사의 "원문 보기"는 열람이므로 로그인 없이 바로 이동
+- 공유하기: 사용자 결정에 따라 로그인 없이 링크 복사 유지
+- 내 활동 탭: 찜 / 후기 / 신청 / 알림 (4개). 신청 기록에서 신청 페이지 다시 열기·기록 삭제 가능
+- TODO(integration): 신청 기록은 이 기기(localStorage) 저장 → Supabase applications 테이블로 이전
+- 스크린샷 `docs/screenshots/apply-weather/`
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.

@@ -26,6 +26,7 @@ import { ReviewBottomSheet } from '@/components/events/ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { InterestPickerSheet } from '@/components/home/InterestPickerSheet';
 import { useInterests } from '@/hooks/useInterests';
+import { ApplicationRecord, listApplications, removeApplication } from '@/lib/applyStore';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 
 interface FavoriteItem {
@@ -57,7 +58,8 @@ export function MyActivityContent() {
   // 회색 배경이 상태바·홈 인디케이터 영역까지 이어지도록
   usePageBackground('#f3f4f6');
 
-  const [activeTab, setActiveTab] = useState<'favorites' | 'reviews' | 'notifications'>('favorites');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'reviews' | 'applications' | 'notifications'>('favorites');
+  const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [profile, setProfile] = useState<ProfileData | null>(null);
 
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
@@ -81,6 +83,9 @@ export function MyActivityContent() {
       setLoadingData(false);
       return;
     }
+
+    // 신청 내역은 아직 기기 저장 (TODO(integration): Supabase applications 테이블)
+    setApplications(listApplications());
 
     // 임시 로그인(체험 모드): 이 기기에 저장된 데이터
     if (isDemoSession()) {
@@ -286,6 +291,7 @@ export function MyActivityContent() {
   const tabs: { key: typeof activeTab; label: string; icon: IconName; count?: number }[] = [
     { key: 'favorites', label: '찜한 행사', icon: 'heart', count: favorites.length },
     { key: 'reviews', label: '내 후기', icon: 'pencil', count: reviews.length },
+    { key: 'applications', label: '신청', icon: 'ticket', count: applications.length },
     { key: 'notifications', label: '알림', icon: 'bell' },
   ];
 
@@ -377,8 +383,8 @@ export function MyActivityContent() {
           <Icon name="chevron-right" className="w-5 h-5 text-ink-300" />
         </button>
 
-        {/* 내 활동 탭 (찜 / 후기 / 알림) */}
-        <div className="bg-white rounded-2xl grid grid-cols-3 p-1.5" role="tablist" aria-label="내 활동">
+        {/* 내 활동 탭 (찜 / 후기 / 신청 / 알림) */}
+        <div className="bg-white rounded-2xl grid grid-cols-4 p-1.5" role="tablist" aria-label="내 활동">
           {tabs.map((t) => {
             const active = activeTab === t.key;
             return (
@@ -497,6 +503,65 @@ export function MyActivityContent() {
                     <p className="mt-2 text-[14px] text-ink-700 leading-relaxed">{rev.content}</p>
                   </li>
                 ))}
+              </ul>
+            )
+          ) : activeTab === 'applications' ? (
+            applications.length === 0 ? (
+              <EmptyState
+                title="신청한 행사가 없어요"
+                description="행사 상세에서 신청하기를 누르면 여기에 모아둘게요."
+                actionLabel="신청 가능한 행사 보기"
+                onAction={() => (window.location.href = '/events')}
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {applications.map((app) => {
+                  const snap = app.event_snapshot || {};
+                  const imgSrc = normalizeImageUrl(snap.imageUrl) || getDefaultPlaceholderImage(snap.category);
+                  return (
+                    <li key={app.id} className="flex items-center gap-3 py-4">
+                      <Link href={`/events/${app.event_id}`} className="flex flex-1 min-w-0 items-center gap-3">
+                        <span className="w-[72px] h-[72px] rounded-xl bg-surface overflow-hidden shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={imgSrc} alt={snap.title || '행사 포스터'} className="w-full h-full object-cover" />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[15px] font-medium text-ink-900 line-clamp-1">
+                            {snap.title || '행사 제목 없음'}
+                          </span>
+                          <span className="block text-[13px] text-ink-500 line-clamp-1 mt-0.5">
+                            {snap.venue || snap.district || '서울시'} · {formatEventPeriod(snap.startDate, snap.endDate)}
+                          </span>
+                          <span className="block text-[12px] text-brand-700 font-semibold mt-1.5">
+                            {new Date(app.applied_at).toLocaleDateString('ko-KR')} 신청 페이지 이동
+                          </span>
+                        </span>
+                      </Link>
+                      <div className="flex flex-col items-center shrink-0 -mr-2">
+                        <a
+                          href={app.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          aria-label="신청 페이지 다시 열기"
+                          className="w-11 h-11 flex items-center justify-center text-ink-700"
+                        >
+                          <Icon name="external" className="w-5 h-5" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeApplication(app.event_id);
+                            setApplications(listApplications());
+                          }}
+                          aria-label="신청 기록 삭제"
+                          className="w-11 h-11 flex items-center justify-center text-ink-300 hover:text-ink-700"
+                        >
+                          <Icon name="x" className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )
           ) : (

@@ -85,6 +85,8 @@ export interface EventQueryParams {
   startDate?: string;
   endDate?: string;
   age?: string;
+  /** 날씨 맞춤: indoor(비·추위에도 OK) | outdoor(맑은 날 야외) */
+  place?: 'indoor' | 'outdoor';
   sort?: EventSortType;
   lat?: number;
   lng?: number;
