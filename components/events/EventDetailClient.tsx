@@ -13,6 +13,8 @@ import { useAuth } from '@/components/auth/AuthContext';
 import { ReviewBottomSheet } from './ReviewBottomSheet';
 import { BottomSheet } from '@/components/common/BottomSheet';
 import { saveApplication } from '@/lib/applyStore';
+import { CongestionSection } from './CongestionSection';
+import { hasRealCoords } from '@/lib/utils/geo';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeImageUrl, getDefaultPlaceholderImage } from '@/lib/utils/image';
 import { AppHeader, HeaderIconButton } from '@/components/layout/AppHeader';
@@ -513,21 +515,12 @@ export function EventDetailClient({ event }: EventDetailClientProps) {
 
       <Divider />
 
-      {/* 혼잡도 (준비 중) */}
-      <section className="px-5 py-6">
-        <SectionHeading title="장소 혼잡도" badge="준비 중" />
-        <div className="flex items-center gap-3 rounded-2xl bg-surface p-4">
-          <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-ink-500 shrink-0">
-            <Icon name="people" className="w-5 h-5" />
-          </span>
-          <p className="text-[13px] text-ink-500 leading-relaxed">
-            서울시 실시간 인구 데이터를 연결하고 있어요. 한산한 시간대를 곧 알려드릴게요.
-          </p>
-        </div>
-        {/* TODO(integration): 서울시 실시간 인구혼잡도 API 연동 지점 */}
-      </section>
-
-      <Divider />
+      {/* 장소 혼잡도: 근처 서울 주요 장소의 실시간 인구 혼잡도 (근처에 없으면 섹션 숨김) */}
+      <CongestionSection
+        lat={hasRealCoords(event) ? event.lat : undefined}
+        lng={hasRealCoords(event) ? event.lng : undefined}
+        divider={<Divider />}
+      />
 
       {/* 주변 카페·식당 + 쿠폰 */}
       <section className="py-6">

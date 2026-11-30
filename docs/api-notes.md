@@ -245,3 +245,14 @@ export interface Event {
   - **Supabase DB 연동 (`events` 테이블)**: Phase 5에서 배치 작업(스케줄러 또는 주기적 크론 함수)을 통해 외부 API를 주기적으로 크롤링하여 `events` 테이블에 UPSERT 저장.
   - **외부 캐시 계층 도입**: 기상청 단기예보 및 빈번한 위치 쿼리는 Supabase Postgres 캐시 테이블 또는 Redis(Upstash Redis)로 전환하여 서버 무상태성(Stateless)과 캐시 지속성을 확보할 예정입니다.
   - 코드 내 교체 지점: `lib/events.ts`의 `fetchAllEvents()`, `getEventById()`, `lib/sources/kmaWeather.ts`의 `getWeather()`.
+
+
+## 서울시 실시간 도시데이터 — 장소 혼잡도 (2026-11-30 확인)
+- 키: `SEOUL_OPEN_API_KEY_CITYDATA` (서버 전용). 공식 샘플 키 `sample`은 광화문·덕수궁만 조회 가능
+- 요청: `http://openapi.seoul.go.kr:8088/{KEY}/json/citydata_ppltn/1/5/{AREA_CD 또는 AREA_NM}` — 1회 1개 장소
+  - 전체 데이터는 서비스명 `citydata` (교통·주차·지하철 등 포함, 응답 큼). 앱은 가벼운 `citydata_ppltn`만 사용
+- 응답(`SeoulRtd.citydata_ppltn[0]`): `AREA_NM`, `AREA_CD`(POI001~), `AREA_CONGEST_LVL`(여유/보통/약간 붐빔/붐빔), `AREA_CONGEST_MSG`, `AREA_PPLTN_MIN/MAX`, `PPLTN_TIME`, `FCST_YN`, `FCST_PPLTN[]`(`FCST_TIME`, `FCST_CONGEST_LVL`, `FCST_PPLTN_MIN/MAX`, 12시간)
+- 샘플: `docs/samples/seoul_citydata_ppltn.json`, `docs/samples/seoul_citydata.json`
+- 장소 목록: 공식 xlsx 대신 `scripts/build-citydata-places.mjs`로 POI001부터 호출해 이름 + 중심 좌표(지하철역·주차장 좌표 중앙값)를 `lib/data/citydataPlaces.json`에 저장 (116곳, POI128 홍제폭포는 좌표 없어 제외)
+- 행사 좌표에서 1.2km 안의 가장 가까운 장소만 표시 → 좌표 있는 행사의 약 68%
+- 갱신 5분 → 서버 캐시 5분, 실패 시 직전 값

@@ -152,6 +152,15 @@
 - `supabase/seed/remove_sample_reviews.sql`: 샘플 회원 삭제 → 프로필·후기·찜이 함께 삭제 (실제 회원 데이터는 그대로)
 - 후기 API는 `select('*')`로 바꿔 SQL 실행 전에도 오류 없이 동작
 
+## 18. 장소 혼잡도 실연동 (2026-11-30)
+- 서울시 실시간 도시데이터(citydata_ppltn) 연동 — 상세 "장소 혼잡도"의 "준비 중"을 실제 데이터로 교체
+  - `/api/congestion?lat&lng` → 1.2km 안 가장 가까운 서울 주요 장소의 혼잡도·인구 범위·안내 문구·12시간 예보 (5분 캐시)
+  - 화면: 단계 색상 칩, "약 4천~5천명", 시간대별 예보 막대, "지금 가기 좋은 때예요 / 20시쯤 가면 덜 붐벼요"
+  - 근처에 주요 장소가 없거나 실패하면 섹션 숨김 (앱은 그대로)
+- 장소 116곳 좌표: `scripts/build-citydata-places.mjs` → `lib/data/citydataPlaces.json`
+- 새 환경변수 `SEOUL_OPEN_API_KEY_CITYDATA` (`.env.example`에 이름만 추가, Vercel에도 등록 필요)
+- 스크린샷 `docs/screenshots/congestion/`
+
 ## 막힘 / 이슈 기록
 *(발생 시 원인 기록)*
 - (해결, 2026-11-30) `npm run build`(`--webpack`) 결과물에 Tailwind 스타일이 빠지던 문제: Tailwind 로더가 Turbopack 규칙에만 등록돼 있었음. `postcss.config.mjs` + `@tailwindcss/postcss`로 교체해 빌드·개발 서버 모두 PostCSS로 처리. 빌드 CSS에 유틸리티 클래스 포함 및 `next start` 화면 확인.
